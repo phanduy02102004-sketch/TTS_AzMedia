@@ -643,7 +643,7 @@
         </button>
         <a href="{{ route('azmedia.candidate.test.pdf', $application->application_code) }}" target="_blank"
            class="px-7 py-3.5 rounded-xl font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md hover:shadow-lg transition text-xs sm:text-sm text-center flex items-center justify-center gap-2">
-            <i class="fa-solid fa-file-pdf"></i> Tải & Xem Bản PDF Bài Đánh Giá (Phần 1, 2, 3, 4)
+            <i class="fa-solid fa-file-pdf"></i> Tải & Xem Bản PDF Bài Đánh Giá (6 bài)
         </a>
         <a href="{{ route('azmedia.candidate.track', ['code' => $application->application_code]) }}"
            class="px-8 py-3.5 rounded-xl font-bold text-white gradient-brand shadow hover:shadow-lg transition text-xs sm:text-sm text-center">

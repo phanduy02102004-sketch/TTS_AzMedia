@@ -4,15 +4,11 @@ namespace App\Http\Controllers\AZMedia;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use App\Models\InternshipPosition;
 use App\Models\Candidate;
 use App\Models\Application;
-use App\Models\EmailTemplate;
-use App\Models\EmailLog;
-use App\Mail\AZMediaEmail;
 use Database\Seeders\InternshipPositionSeeder;
 
 class AZMediaCareersController extends Controller
@@ -87,14 +83,22 @@ class AZMediaCareersController extends Controller
      */
     public function submitApply(Request $request)
     {
+        $request->merge([
+            'email' => strtolower(trim((string) $request->input('email', ''))),
+            'phone' => preg_replace('/[\s.-]+/', '', trim((string) $request->input('phone', ''))),
+        ]);
+
+        $existingCandidate = Candidate::where('email', $request->input('email'))->first();
+
         $request->validate([
             'position_id' => 'required',
             'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255',
-            'phone' => 'required|string|max:20',
+            'email' => ['required', 'email', 'max:255', Rule::unique('candidates', 'email')->ignore(optional($existingCandidate)->id)],
+            'phone' => ['required', 'string', 'max:20', Rule::unique('candidates', 'phone')->ignore(optional($existingCandidate)->id)],
             'birth_date' => 'required|date|before_or_equal:today',
             'university' => 'required|string|max:255',
             'major' => 'required|string|max:255',
+            'class_name' => 'nullable|string|max:100',
             'working_shift' => 'required|string',
             'cv_file' => 'required|file|mimes:pdf|max:5120', // Tối đa 5MB, định dạng PDF
         ], [
@@ -146,6 +150,7 @@ class AZMediaCareersController extends Controller
                 'birth_date' => $request->birth_date,
                 'university' => $request->university,
                 'major' => $request->major,
+                'class_name' => $request->class_name,
                 'academic_year' => $request->academic_year ?? 'Năm 3',
                 'gpa' => $request->gpa ?? null,
                 'github_url' => $request->github_url ?? null,
@@ -162,6 +167,8 @@ class AZMediaCareersController extends Controller
             ->first();
 
         if ($recentApp) {
+            $this->rememberRegistrationDetails($request);
+
             if ($request->ajax()) {
                 return response()->json([
                     'success' => true,
@@ -190,7 +197,6 @@ class AZMediaCareersController extends Controller
             $appCode = 'AZ-2026-' . strtoupper(Str::random(4));
         }
 
-        // Tạo hồ sơ ứng tuyển - TỰ ĐỘNG DUYỆT CV (Bỏ qua bước 1, 2 duyệt thủ công)
         $application = Application::create([
             'candidate_id' => $candidate->id,
             'position_id' => $position->id,
@@ -198,59 +204,35 @@ class AZMediaCareersController extends Controller
             'cv_path' => $cvPath,
             'cv_filename' => $file->getClientOriginalName(),
             'cover_letter' => $request->cover_letter ?? null,
-            'status' => 'test_sent', // Tự động duyệt qua vòng 1 và 2, chuyển thẳng sang Bài Test
-            'stage_step' => 3,
+            'status' => 'applied',
+            'stage_step' => 1,
         ]);
 
+        $this->rememberRegistrationDetails($request);
+
         $trackUrl = route('azmedia.candidate.track', ['code' => $appCode]);
-        $testUrl  = route('azmedia.candidate.test', ['code' => $appCode]);
-
-        // Tự động gửi Email thông báo Duyệt CV & Mời làm bài Test trực tuyến (Email Automation)
-        $template = EmailTemplate::where('code', 'test_invitation')->first();
-        if ($template) {
-            $replacements = [
-                '{candidate_name}'   => $candidate->name,
-                '{position_title}'   => $position->title,
-                '{application_code}' => $application->application_code,
-                '{track_url}'        => $trackUrl,
-                '{test_link}'        => $testUrl,
-            ];
-
-            $subject = str_replace(array_keys($replacements), array_values($replacements), $template->subject);
-            $body    = str_replace(array_keys($replacements), array_values($replacements), $template->body_html);
-
-            $emailStatus = 'sent';
-            try {
-                Mail::to($candidate->email, $candidate->name)
-                    ->send(new AZMediaEmail($subject, $body, $candidate->name));
-            } catch (\Exception $e) {
-                $emailStatus = 'failed';
-                Log::error('[AZ Media] Lỗi gửi email tự động duyệt và mời test: ' . $e->getMessage());
-            }
-
-            EmailLog::create([
-                'application_id'  => $application->id,
-                'recipient_email' => $candidate->email,
-                'recipient_name'  => $candidate->name,
-                'template_code'   => 'test_invitation',
-                'subject'         => $subject,
-                'body_preview'    => mb_substr(strip_tags($body), 0, 500, 'UTF-8'),
-                'status'          => $emailStatus,
-                'sent_at'         => now(),
-            ]);
-        }
-
         if ($request->ajax()) {
             return response()->json([
                 'success' => true,
                 'message' => 'Cảm ơn bạn đã ứng tuyển công ty chúng tôi. Chúng tôi sẽ liên hệ lại với bạn trong thời gian sớm nhất.',
                 'application_code' => $appCode,
                 'track_url' => $trackUrl,
-                'test_url' => $testUrl,
             ]);
         }
 
-        return redirect()->route('azmedia.candidate.test', ['code' => $appCode])
+        return redirect()->route('azmedia.candidate.track', ['code' => $appCode])
             ->with('success', 'Cảm ơn bạn đã ứng tuyển công ty chúng tôi. Chúng tôi sẽ liên hệ lại với bạn trong thời gian sớm nhất.');
+    }
+
+    private function rememberRegistrationDetails(Request $request): void
+    {
+        // Reuse only the values this browser submitted with its own CV.
+        $request->session()->put('intern_application_prefill', [
+            'name' => $request->input('name'),
+            'email' => $request->input('email'),
+            'birth_date' => \Illuminate\Support\Carbon::parse($request->input('birth_date'))->toDateString(),
+            'phone' => $request->input('phone'),
+            'expires_at' => now()->addHours(2)->timestamp,
+        ]);
     }
 }

@@ -7,12 +7,12 @@
 <div class="space-y-8">
     <!-- Header Summary Card -->
     <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-        <div class="flex items-center gap-5">
-            <div class="w-16 h-16 rounded-2xl gradient-brand text-white font-extrabold text-2xl flex items-center justify-center shadow-lg">
+        <div class="flex min-w-0 items-center gap-4 sm:gap-5">
+            <div class="w-16 h-16 shrink-0 rounded-2xl gradient-brand text-white font-extrabold text-2xl flex items-center justify-center shadow-lg">
                 {{ substr($application->candidate->name, 0, 1) }}
             </div>
             <div>
-                <div class="flex items-center gap-3">
+                <div class="flex flex-wrap items-center gap-3">
                     <h2 class="text-2xl font-extrabold text-slate-900">{{ $application->candidate->name }}</h2>
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-slate-900 text-white">
                         {{ $application->application_code }}
@@ -32,13 +32,20 @@
             </div>
         </div>
 
+        <div class="space-y-1">
+            <p class="text-xs font-semibold text-slate-600">{{ $application->internship_status_label }}</p>
+            @if($hasAttendance ?? false)
+                <a class="text-xs font-semibold text-brand-700 underline underline-offset-2" href="{{ route('azmedia.portal.attendance.history', $application->candidate_id) }}">Lịch sử điểm danh</a>
+            @endif
+        </div>
+        @if($user['role'] === 'admin')
         <!-- Quick Status Change Bar -->
-        <div class="flex items-center gap-2">
-            <form action="{{ route('azmedia.portal.candidate.status', $application->id) }}" method="POST" class="flex items-center gap-2">
+        <div class="max-w-full">
+            <form action="{{ route('azmedia.portal.candidate.status', $application->id) }}" method="POST" class="flex flex-wrap items-center gap-2">
                 @csrf
-                <select name="status" class="text-xs font-bold rounded-xl border border-slate-200 py-2 px-3 bg-slate-50 focus:ring-2 focus:ring-brand-500">
+                <select name="status" aria-label="Trạng thái tuyển dụng" class="max-w-full text-xs font-bold rounded-xl border border-slate-200 py-2 px-3 bg-slate-50 focus:ring-2 focus:ring-brand-500">
                     <option value="applied" {{ $application->status == 'applied' ? 'selected' : '' }}>1. Nộp đơn (Applied)</option>
-                    <option value="screening" {{ $application->status == 'screening' ? 'selected' : '' }}>2. Duyệt CV (Screening)</option>
+                    <option value="screening" {{ $application->status == 'screening' ? 'selected' : '' }}>2. Duyệt CV</option>
                     <option value="test_sent" {{ $application->status == 'test_sent' ? 'selected' : '' }}>3. Gửi bài Test Online</option>
                     <option value="tested" {{ $application->status == 'tested' ? 'selected' : '' }}>4. Đã hoàn thành Test</option>
                     <option value="interviewing" {{ $application->status == 'interviewing' ? 'selected' : '' }}>5. Phỏng vấn (Interview)</option>
@@ -50,7 +57,12 @@
                 </button>
             </form>
         </div>
-    </div>
+        @endif
+        </div>
+
+    @if($user['role'] === 'admin')
+        @include('azmedia.portal.intern_access')
+    @endif
 
     <!-- Main 2-Column Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -96,11 +108,12 @@
                         </a>
                     @endif
                 </div>
+
             </div>
         </div>
 
-        <!-- Right: Scorecard & Interview Scheduler & Email Logs -->
-        <div class="lg:col-span-5 space-y-6">
+        <!-- Right: Decision tools first, test details second -->
+        <div class="lg:col-span-5 flex flex-col space-y-6">
             <!-- 1. Test Result Card Toàn Diện (NLP, Bánh Xe Cuộc Đời, Hoài Bão & Chuyên Môn) -->
             @if($application->testResult)
                 @php
@@ -112,7 +125,7 @@
                     $tSurvey = $tData['survey'] ?? null;
                     $tQuiz = $tData['quiz'] ?? null;
                 @endphp
-                <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+                <div class="order-3 bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div class="flex items-center gap-2">
                             <span class="w-8 h-8 rounded-xl bg-orange-100 text-brand-600 flex items-center justify-center text-sm font-bold">
@@ -129,24 +142,25 @@
                     </div>
 
                     <!-- Quick stats row -->
-                    <div class="grid grid-cols-3 gap-2.5 text-center">
-                        <div class="bg-indigo-50/70 p-2.5 rounded-2xl border border-indigo-100">
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="bg-indigo-50/70 p-2 rounded-xl border border-indigo-100">
                             <div class="text-xl font-black text-indigo-700">{{ $testRes->score }}<span class="text-xs font-normal text-slate-500">/100</span></div>
                             <div class="text-[10px] text-slate-500 font-semibold">Điểm Test</div>
                         </div>
-                        <div class="bg-indigo-50/70 p-2.5 rounded-2xl border border-indigo-100">
+                        <div class="bg-indigo-50/70 p-2 rounded-xl border border-indigo-100">
                             <div class="text-xl font-black text-slate-800">{{ $testRes->correct_answers }}<span class="text-xs font-normal text-slate-500">/{{ $testRes->total_questions }}</span></div>
                             <div class="text-[10px] text-slate-500 font-semibold">Câu đúng</div>
                         </div>
-                        <div class="bg-indigo-50/70 p-2.5 rounded-2xl border border-indigo-100">
+                        <div class="bg-indigo-50/70 p-2 rounded-xl border border-indigo-100">
                             <div class="text-xl font-black text-slate-800">{{ round(($testRes->time_spent_seconds ?? 600) / 60) }}'</div>
                             <div class="text-[10px] text-slate-500 font-semibold">Thời gian</div>
                         </div>
                     </div>
 
+                    <div class="space-y-2">
                     @if($tNlp)
                         <!-- Phân Tích Tính Cách NLP (File 2) -->
-                        <div class="p-3.5 rounded-2xl bg-orange-50/60 border border-orange-200 text-xs">
+                        <div class="p-2.5 rounded-xl bg-orange-50/60 border border-orange-200 text-xs">
                             <div class="flex items-center justify-between mb-2">
                                 <span class="font-bold text-orange-900 flex items-center gap-1.5">
                                     <i class="fa-solid fa-brain text-brand-600"></i> Tuýp Tính Cách (NLP):
@@ -155,7 +169,7 @@
                                     {{ $tNlp['dominant_title'] ?? 'N/A' }}
                                 </span>
                             </div>
-                            <p class="text-[11px] text-slate-600 mb-2.5 leading-relaxed italic">
+                            <p class="text-[11px] text-slate-600 mb-2 leading-relaxed italic">
                                 "{{ $tNlp['dominant_summary'] ?? '' }}"
                             </p>
                             <!-- 4 chỉ số V - A - K - Ad -->
@@ -181,7 +195,7 @@
                     @endif
 
                     <!-- Báo cáo thu hoạch NLP - DISC - MBTI -->
-                    <div class="p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-200 text-xs">
+                    <div class="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-200 text-xs">
                         <div class="flex items-center justify-between mb-2">
                             <span class="font-bold text-indigo-900 flex items-center gap-1.5">
                                 <i class="fa-solid fa-id-card-clip text-indigo-600"></i> NLP – DISC – MBTI:
@@ -208,7 +222,7 @@
 
                     @if($tWheel)
                         <!-- Bánh Xe Cuộc Đời (File 3) -->
-                        <div class="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200 text-xs">
+                        <div class="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200 text-xs">
                             <div class="flex items-center justify-between mb-2">
                                 <span class="font-bold text-emerald-900 flex items-center gap-1.5">
                                     <i class="fa-solid fa-dharmachakra text-emerald-600"></i> Bánh Xe Cuộc Đời:
@@ -239,7 +253,7 @@
                             <a href="{{ route('azmedia.portal.candidate.test.pdf', $application->id) }}" target="_blank"
                                class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow transition">
                                 <i class="fa-solid fa-file-pdf text-sm"></i>
-                                <span>Xem File PDF Bài Test (Phần 1, 2, 3, 4)</span>
+                                <span>Xem File PDF Bài Test (6 bài)</span>
                             </a>
                             <div class="grid grid-cols-2 gap-2">
                                 <a href="{{ route('azmedia.portal.candidate.test.pdf', $application->id) }}?download=1"
@@ -255,6 +269,7 @@
                             </div>
                         </div>
                     @endif
+                        </div>
                 </div>
             @else
                 <div class="bg-amber-50/80 rounded-3xl p-5 border border-amber-200/80 space-y-2 shadow-sm">
@@ -264,7 +279,7 @@
                         </span>
                         <div>
                             <h4 class="font-extrabold text-xs text-amber-950">Bài Test Đánh Giá Năng Lực (Chưa hoàn thành)</h4>
-                            <p class="text-[10px] text-amber-800">Ứng viên chưa nộp bài test đánh giá 4 phần (NLP - Bánh xe - Hoài bão - AZ Media).</p>
+                            <p class="text-[10px] text-amber-800">Ứng viên chưa nộp bộ 6 bài đánh giá.</p>
                         </div>
                     </div>
                     <div class="pt-2 border-t border-amber-200/50 flex items-center justify-between text-[11px]">
@@ -277,8 +292,8 @@
             @endif
 
             <!-- 2. Scorecard Đánh Giá Chuyên Môn (Mentor & HR Scorecard) -->
-            <div class="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200 shadow-sm">
-                <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+            <div class="order-1 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
                     <div>
                         <h4 class="font-extrabold text-base text-slate-900">Bảng Điểm Scorecard</h4>
                         <p class="text-[11px] text-slate-500">Dành cho Mentor & HR chấm điểm phỏng vấn</p>
@@ -288,7 +303,7 @@
                     </span>
                 </div>
 
-                <form action="{{ route('azmedia.portal.candidate.scorecard', $application->id) }}" method="POST" class="space-y-4">
+                <form action="{{ route('azmedia.portal.candidate.scorecard', $application->id) }}" method="POST" class="space-y-3">
                     @csrf
                     <!-- 4 Tiêu chí đánh giá chuẩn -->
                     <div class="grid grid-cols-2 gap-3">
@@ -319,7 +334,7 @@
 
                     <div>
                         <label class="block text-[11px] font-bold text-slate-700 mb-1">Ghi chú nhận xét chi tiết</label>
-                        <textarea name="general_comment" rows="2" placeholder="Nhận xét về điểm mạnh, điểm yếu và khả năng phát triển..."
+                        <textarea name="general_comment" rows="1" placeholder="Nhận xét về điểm mạnh, điểm yếu và khả năng phát triển..."
                                   class="w-full text-xs rounded-xl border border-slate-200 p-2.5 focus:ring-2 focus:ring-brand-500"></textarea>
                     </div>
 
@@ -361,66 +376,56 @@
                 @endif
             </div>
 
-            <!-- 3. Lên Lịch Phỏng Vấn (Schedule Interview) -->
-            <div id="schedule" class="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200 shadow-sm">
+            <div id="schedule" class="order-2 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm">
                 <h4 class="font-extrabold text-base text-slate-900 mb-3 flex items-center gap-2">
-                    <i class="fa-solid fa-calendar-plus text-brand-600"></i> Điều Phối Lịch Phỏng Vấn
+                    <i class="fa-solid fa-calendar-plus text-brand-600"></i>
+                    Điều Phối Lịch Phỏng Vấn
                 </h4>
-                <form action="{{ route('azmedia.portal.candidate.interview', $application->id) }}" method="POST" class="space-y-3 text-xs">
+                <form action="{{ route('azmedia.portal.candidate.interview', $application->id) }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     @csrf
-                    <div>
+                    <div class="sm:col-span-2">
                         <label class="block font-bold text-slate-700 mb-1">Thời gian phỏng vấn:</label>
                         <input type="datetime-local" name="interview_time" value="{{ now()->addDays(2)->format('Y-m-d\TH:i') }}" required
                                class="w-full rounded-xl border border-slate-200 py-2 px-3 focus:ring-2 focus:ring-brand-500">
                     </div>
-
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Hình thức:</label>
                         <select name="interview_type" class="w-full rounded-xl border border-slate-200 py-2 px-3 bg-white focus:ring-2 focus:ring-brand-500">
-                            <option value="offline" selected>Trực tiếp tại Chi nhánh Đà Nẵng (84 Nguyễn Hữu Dật)</option>
-                            <option value="online">Trực tuyến qua Google Meet / Zoom</option>
+                            <option value="offline" selected>Trực tiếp tại Đà Nẵng</option>
+                            <option value="online">Trực tuyến</option>
                         </select>
                     </div>
-
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Link Google Meet (nếu online):</label>
-                        <input type="url" name="interview_link" placeholder="https://meet.google.com/azm-..."
+                        <label class="block font-bold text-slate-700 mb-1">Link phỏng vấn online:</label>
+                        <input type="url" name="interview_link" placeholder="https://meet.google.com/..."
                                class="w-full rounded-xl border border-slate-200 py-2 px-3 focus:ring-2 focus:ring-brand-500">
                     </div>
-
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">Phân công Mentor phỏng vấn:</label>
+                    <div class="sm:col-span-2">
+                        <label class="block font-bold text-slate-700 mb-1">Phân công người phỏng vấn:</label>
                         <select name="mentor_type" id="mentor_type_select" onchange="toggleCustomMentorInput()" class="w-full rounded-xl border border-slate-200 py-2 px-3 bg-white focus:ring-2 focus:ring-brand-500 font-semibold text-slate-800">
-                            <option value="admin" {{ ($application->assigned_mentor_id == 1 || ($application->assignedMentor && $application->assignedMentor->name === 'Admin')) ? 'selected' : '' }}>
-                                Admin
-                            </option>
-                            <option value="le_dinh_quang" {{ ($application->assigned_mentor_id == 2 || !$application->assigned_mentor_id || ($application->assignedMentor && str_contains($application->assignedMentor->name, 'Lê Đình Quang'))) ? 'selected' : '' }}>
-                                Lê Đình Quang
-                            </option>
-                            <option value="other" {{ ($application->assigned_mentor_id && $application->assigned_mentor_id != 1 && $application->assigned_mentor_id != 2 && (!str_contains($application->assignedMentor->name ?? '', 'Lê Đình Quang'))) ? 'selected' : '' }}>
-                                Người phụ trách
-                            </option>
+                            <option value="admin" {{ ($application->assigned_mentor_id == 1 || ($application->assignedMentor && $application->assignedMentor->name === 'Admin')) ? 'selected' : '' }}>Admin</option>
+                            <option value="le_dinh_quang" {{ ($application->assigned_mentor_id == 2 || !$application->assigned_mentor_id || ($application->assignedMentor && str_contains($application->assignedMentor->name, 'Lê Đình Quang'))) ? 'selected' : '' }}>Lê Đình Quang</option>
+                            <option value="other" {{ ($application->assigned_mentor_id && $application->assigned_mentor_id != 1 && $application->assigned_mentor_id != 2) ? 'selected' : '' }}>Người phụ trách khác</option>
                         </select>
                     </div>
-
-                    <!-- Ô nhập tên khi chọn mục 'Người phụ trách' -->
-                    <div id="custom_mentor_container" class="{{ ($application->assigned_mentor_id && $application->assigned_mentor_id != 1 && $application->assigned_mentor_id != 2 && (!str_contains($application->assignedMentor->name ?? '', 'Lê Đình Quang'))) ? '' : 'hidden' }} space-y-1">
-                        <label class="block font-bold text-slate-700 text-xs">
-                            Họ và tên Người phụ trách: <span class="text-rose-500">*</span>
-                        </label>
+                    <div id="custom_mentor_container" class="sm:col-span-2 {{ ($application->assigned_mentor_id && $application->assigned_mentor_id != 1 && $application->assigned_mentor_id != 2) ? '' : 'hidden' }}">
+                        <label class="block font-bold text-slate-700 mb-1">Họ và tên người phụ trách:</label>
                         <input type="text" name="custom_mentor_name" id="custom_mentor_name"
                                value="{{ ($application->assigned_mentor_id && $application->assigned_mentor_id != 1 && $application->assigned_mentor_id != 2) ? ($application->assignedMentor->name ?? '') : '' }}"
                                placeholder="Điền tên người phụ trách phỏng vấn..."
-                               class="w-full rounded-xl border border-orange-300 bg-orange-50/50 py-2 px-3 text-xs font-semibold focus:ring-2 focus:ring-brand-500 text-slate-800">
+                               class="w-full rounded-xl border border-orange-300 bg-orange-50/50 py-2 px-3 text-xs font-semibold focus:ring-2 focus:ring-brand-500">
                     </div>
-
-                    <button type="submit" class="w-full py-2.5 rounded-xl font-bold text-white gradient-brand shadow hover:shadow-md transition">
-                        <i class="fa-solid fa-paper-plane mr-1"></i> Lưu Lịch & Tự Động Gửi Email Mời PV
+                    <button type="submit" class="sm:col-span-2 w-full py-2.5 rounded-xl font-bold text-white gradient-brand shadow hover:shadow-md transition">
+                        <i class="fa-solid fa-paper-plane mr-1"></i> Lưu Lịch & Gửi Email Mời PV
                     </button>
                 </form>
             </div>
+        </div>
+    </div>
 
-            <!-- 4. Lịch Sử Gửi Email Tự Động (Email Automation Logs) -->
+    <!-- Follow-up actions live in their own row, so the end of the CV column never leaves a blank half-page. -->
+    <div class="grid grid-cols-1 gap-6">
+            <!-- Lịch Sử Gửi Email Tự Động (Email Automation Logs) -->
             <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
                 <div class="flex items-center justify-between mb-3">
                     <h4 class="font-extrabold text-sm text-slate-900 flex items-center gap-2">
@@ -428,6 +433,7 @@
                     </h4>
                 </div>
 
+                @if($user['role'] === 'admin')
                 <!-- Form Gửi lại email nhanh cho Admin -->
                 <form action="{{ route('azmedia.portal.candidate.resend.email', $application->id) }}" method="POST" class="mb-4 p-3 bg-blue-50/60 rounded-2xl border border-blue-100 text-xs">
                     @csrf
@@ -436,12 +442,9 @@
                     </div>
                     <div class="flex gap-2">
                         <select name="template_code" class="flex-1 rounded-xl border border-blue-200 text-xs py-1.5 px-2.5 bg-white focus:ring-2 focus:ring-blue-500 font-medium">
-                            <option value="screening_approved" selected>🎉 Thông báo duyệt hồ sơ CV</option>
-                            <option value="applied_received">✅ Xác nhận nộp đơn & Mã tra cứu</option>
-                            <option value="test_invitation">📝 Mời làm bài Test Online 20p</option>
-                            <option value="interview_invitation">📅 Thư mời Phỏng vấn</option>
-                            <option value="offer_congrats">🏆 Chúc mừng trúng tuyển (Offer)</option>
-                            <option value="thank_you_rejection">✉️ Thư cảm ơn & Từ chối</option>
+                            @foreach($templates as $template)
+                                <option value="{{ $template->code }}" {{ $template->code === 'test_invitation' ? 'selected' : '' }}>{{ $template->title }}</option>
+                            @endforeach
                         </select>
                         <button type="submit" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow transition flex items-center gap-1 flex-shrink-0">
                             <i class="fa-solid fa-paper-plane"></i> Gửi ngay
@@ -451,6 +454,7 @@
                         * Email sẽ được gửi trực tiếp đến: <strong>{{ $application->candidate->email }}</strong>
                     </div>
                 </form>
+                @endif
 
                 <div class="space-y-2.5">
                     @forelse($application->emailLogs as $log)
@@ -476,7 +480,6 @@
                     <strong>Lưu ý:</strong> Nếu ứng viên không thấy thư trong <em>Hộp thư đến</em>, hãy nhắc ứng viên kiểm tra mục <strong>Thư rác (Spam)</strong> hoặc tab <strong>Quảng cáo / Cập nhật</strong> trong Gmail.
                 </div>
             </div>
-        </div>
     </div>
 </div>
 

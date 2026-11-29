@@ -4,12 +4,13 @@ namespace App\Http\Controllers\AZMedia;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use App\Models\Admin;
 use App\Models\InternshipPosition;
 use App\Models\Candidate;
@@ -49,27 +50,14 @@ class AZMediaATSController extends Controller
 
         $account = Admin::where('email', $request->email)->first();
 
-        if (!$account) {
-            $userObj = \App\Models\User::where('email', $request->email)->first();
-            if ($userObj && Hash::check($request->password, $userObj->password)) {
-                $account = Admin::updateOrCreate(
-                    ['email' => $userObj->email],
-                    [
-                        'name' => $userObj->name,
-                        'password' => $userObj->password,
-                        'role' => 'admin',
-                        'status' => 'active',
-                    ]
-                );
-            }
-        }
-
-        if ($account && Hash::check($request->password, $account->password)) {
+        if ($account && ($account->status ?? 'active') === 'active' && Hash::check($request->password, $account->password)) {
+            $request->session()->regenerate();
+            Session::put('portal_authenticated_id', $account->id);
             Session::put('portal_user', [
                 'id' => $account->id,
                 'name' => $account->name,
                 'email' => $account->email,
-                'role' => $account->role ?? 'admin',
+                'role' => $account->role ?? 'staff',
             ]);
             return redirect()->route('azmedia.portal.dashboard')->with('success', "Chào mừng {$account->name} đăng nhập thành công!");
         }
@@ -109,7 +97,7 @@ class AZMediaATSController extends Controller
      */
     public function logout()
     {
-        Session::forget('portal_user');
+        Session::forget(['portal_user', 'portal_authenticated_id']);
         return redirect()->route('azmedia.login')->with('success', 'Bạn đã đăng xuất an toàn.');
     }
 
@@ -118,19 +106,7 @@ class AZMediaATSController extends Controller
      */
     private function getCurrentUser()
     {
-        $user = Session::get('portal_user');
-        if (!$user) {
-            // Mặc định login tự động vai trò admin nếu chưa đăng nhập để trải nghiệm thuận tiện
-            $admin = Admin::where('email', 'admin@azmedia.com.vn')->first() ?? Admin::first();
-            $user = [
-                'id' => $admin ? $admin->id : 1,
-                'name' => $admin ? $admin->name : 'Lê Đình Quang (TGĐ)',
-                'email' => $admin ? $admin->email : 'admin@azmedia.com.vn',
-                'role' => 'admin',
-            ];
-            Session::put('portal_user', $user);
-        }
-        return $user;
+        return Session::get('portal_user');
     }
 
     /**
@@ -169,7 +145,8 @@ class AZMediaATSController extends Controller
 
         // Ứng viên mới nộp gần đây
         $recentApplications = Application::with(['candidate', 'position', 'testResult'])
-            ->latest()
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->limit(10)
             ->get();
 
@@ -189,34 +166,70 @@ class AZMediaATSController extends Controller
 
         $columns = [
             'applied' => [
-                'title' => 'Nộp đơn (Applied)',
+                'title' => 'Nộp đơn',
                 'badge' => 'bg-blue-100 text-blue-800 border-blue-300',
-                'items' => Application::with(['candidate', 'position', 'testResult'])->where('status', 'applied')->latest()->get(),
+                'items' => Application::with(['candidate', 'position', 'testResult'])->where('status', 'applied')->orderByDesc('created_at')->orderByDesc('id')->get(),
             ],
             'screening' => [
-                'title' => 'Duyệt CV (Screening)',
+                'title' => 'Chờ duyệt',
                 'badge' => 'bg-amber-100 text-amber-800 border-amber-300',
-                'items' => Application::with(['candidate', 'position', 'testResult'])->where('status', 'screening')->latest()->get(),
-            ],
-            'test_sent' => [
-                'title' => 'Bài Test (Testing)',
-                'badge' => 'bg-indigo-100 text-indigo-800 border-indigo-300',
-                'items' => Application::with(['candidate', 'position', 'testResult'])->whereIn('status', ['test_sent', 'tested'])->latest()->get(),
+                'items' => Application::with(['candidate', 'position', 'testResult'])->where('status', 'screening')->orderByDesc('created_at')->orderByDesc('id')->get(),
             ],
             'interviewing' => [
-                'title' => 'Phỏng vấn (Interviewing)',
+                'title' => 'Đang phỏng vấn',
                 'badge' => 'bg-orange-100 text-orange-800 border-orange-300',
-                'items' => Application::with(['candidate', 'position', 'evaluations'])->where('status', 'interviewing')->latest()->get(),
+                'items' => Application::with(['candidate', 'position', 'evaluations'])->where('status', 'interviewing')->orderByDesc('created_at')->orderByDesc('id')->get(),
             ],
-            'offered' => [
-                'title' => 'Nhận thực tập (Offered)',
+            'test_sent' => [
+                'title' => 'Làm bài test',
+                'badge' => 'bg-indigo-100 text-indigo-800 border-indigo-300',
+                'items' => Application::with(['candidate', 'position', 'testResult'])->whereIn('status', ['test_sent', 'tested'])->orderByDesc('created_at')->orderByDesc('id')->get(),
+            ],
+            'active' => [
+                'title' => 'Đang thực tập',
                 'badge' => 'bg-emerald-100 text-emerald-800 border-emerald-300',
-                'items' => Application::with(['candidate', 'position', 'evaluations'])->where('status', 'offered')->latest()->get(),
+                'items' => Application::with(['candidate', 'position', 'evaluations', 'graduation'])
+                    ->where('status', '!=', 'rejected')
+                    ->where(function ($query) {
+                        $query->where('internship_status', 'active')
+                            ->orWhere(function ($query) {
+                                $query->whereNull('internship_status')
+                                    ->where('status', 'offered')
+                                    ->whereDoesntHave('graduation', function ($query) {
+                                        $query->where('status', 'approved');
+                                    });
+                            });
+                    })
+                    ->orderByDesc('created_at')->orderByDesc('id')->get(),
+            ],
+            'completed' => [
+                'title' => 'Hoàn thành',
+                'badge' => 'bg-teal-100 text-teal-800 border-teal-300',
+                'items' => Application::with(['candidate', 'position', 'graduation'])
+                    ->where('status', '!=', 'rejected')
+                    ->where(function ($query) {
+                        $query->where('internship_status', 'completed')
+                            ->orWhere(function ($query) {
+                                $query->whereNull('internship_status')
+                                    ->whereHas('graduation', function ($query) {
+                                        $query->where('status', 'approved');
+                                    });
+                            });
+                    })
+                    ->orderByDesc('created_at')->orderByDesc('id')->get(),
+            ],
+            'ended' => [
+                'title' => 'Kết thúc',
+                'badge' => 'bg-slate-200 text-slate-700 border-slate-300',
+                'items' => Application::with(['candidate', 'position'])
+                    ->where('internship_status', 'ended')
+                    ->where('status', '!=', 'rejected')
+                    ->orderByDesc('created_at')->orderByDesc('id')->get(),
             ],
             'rejected' => [
-                'title' => 'Từ chối (Rejected)',
+                'title' => 'Từ chối',
                 'badge' => 'bg-rose-100 text-rose-800 border-rose-300',
-                'items' => Application::with(['candidate', 'position'])->where('status', 'rejected')->latest()->get(),
+                'items' => Application::with(['candidate', 'position'])->where('status', 'rejected')->orderByDesc('created_at')->orderByDesc('id')->get(),
             ],
         ];
 
@@ -239,10 +252,9 @@ class AZMediaATSController extends Controller
             $query->where('position_id', $request->position_id);
         }
 
-        if ($request->filled('university') && $request->university !== 'all') {
-            $query->whereHas('candidate', function ($q) use ($request) {
-                $q->where('university', 'like', '%' . $request->university . '%');
-            });
+        $university = $request->query('university');
+        if (is_string($university) && $university !== '' && $university !== 'all') {
+            $query->whereHas('candidate', fn ($candidate) => $candidate->where('university', $university));
         }
 
         if ($request->filled('search')) {
@@ -252,7 +264,11 @@ class AZMediaATSController extends Controller
                   ->orWhereHas('candidate', function ($cq) use ($keyword) {
                       $cq->where('name', 'like', "%{$keyword}%")
                          ->orWhere('email', 'like', "%{$keyword}%")
-                         ->orWhere('phone', 'like', "%{$keyword}%");
+                         ->orWhere('phone', 'like', "%{$keyword}%")
+                         ->orWhere('student_code', 'like', "%{$keyword}%")
+                         ->orWhere('major', 'like', "%{$keyword}%")
+                         ->orWhere('class_name', 'like', "%{$keyword}%")
+                         ->orWhere('university', 'like', "%{$keyword}%");
                   });
             });
         }
@@ -262,9 +278,10 @@ class AZMediaATSController extends Controller
             // Mentor có thể lọc xem các đơn CNTT / Kỹ thuật
         }
 
-        $applications = $query->latest()->paginate(15);
+        $applications = $query->orderByDesc('created_at')->orderByDesc('id')->paginate(15)->withQueryString();
         $positions = InternshipPosition::all();
-        $universities = Candidate::select('university')->distinct()->pluck('university');
+        $universities = Candidate::query()->whereNotNull('university')->where('university', '<>', '')
+            ->distinct()->orderBy('university')->pluck('university');
 
         return view('azmedia.portal.applications', compact('user', 'applications', 'positions', 'universities'));
     }
@@ -275,13 +292,39 @@ class AZMediaATSController extends Controller
     public function candidateDetail($id)
     {
         $user = $this->getCurrentUser();
-        $application = Application::with(['candidate', 'position', 'testResult', 'evaluations', 'emailLogs', 'assignedMentor'])
+        $application = Application::with(['candidate', 'position', 'testResult', 'evaluations', 'emailLogs', 'assignedMentor', 'accessGrant', 'graduation'])
             ->findOrFail($id);
 
         $mentors = Admin::where('role', 'mentor')->orWhere('role', 'admin')->get();
         $templates = EmailTemplate::all();
 
-        return view('azmedia.portal.candidate_detail', compact('user', 'application', 'mentors', 'templates'));
+        $hasAttendance = $user['role'] === 'admin' && (
+            $application->candidate->attendancePeriods()->exists() || $application->candidate->attendances()->exists()
+        );
+
+        return view('azmedia.portal.candidate_detail', compact('user', 'application', 'mentors', 'templates', 'hasAttendance'));
+    }
+
+    public function updateInternAccess(Request $request, $id)
+    {
+        $validated = $request->validateWithBag('internAccess', [
+            'internship_status' => ['required', Rule::in(array_merge(['automatic'], array_keys(Application::INTERNSHIP_STATUSES)))],
+            'permission_mode' => ['required', Rule::in(['custom', 'default'])],
+            'intern_permissions' => ['sometimes', 'array', 'max:' . count(Application::INTERN_FEATURES)],
+            'intern_permissions.*' => ['required', 'integer', 'distinct', Rule::in(array_keys(Application::INTERN_FEATURES))],
+        ]);
+
+        DB::transaction(function () use ($id, $validated) {
+            $application = Application::lockForUpdate()->findOrFail($id);
+            $application->update([
+                'internship_status' => $validated['internship_status'] === 'automatic' ? null : $validated['internship_status'],
+                'intern_permissions' => $validated['permission_mode'] === 'default'
+                    ? null : array_values(array_map('intval', $validated['intern_permissions'] ?? [])),
+            ]);
+        }, 3);
+
+        return redirect()->route('azmedia.portal.candidate.detail', $id)->withFragment('intern-access')
+            ->with('success', 'Đã lưu phân quyền và trạng thái thực tập.');
     }
 
     /**
@@ -290,6 +333,8 @@ class AZMediaATSController extends Controller
     public function resetCandidateTest($id)
     {
         $application = Application::with('candidate', 'testResult')->findOrFail($id);
+
+        abort_unless($application->testEligible(true), 403);
 
         if ($application->testResult) {
             $application->testResult->delete();
@@ -300,9 +345,9 @@ class AZMediaATSController extends Controller
             unlink($pdfPath);
         }
 
-        $application->status = 'test_sent';
-        $application->stage_step = 2;
-        $application->save();
+        if ($application->status === 'tested') {
+            $application->update(['status' => 'test_sent', 'stage_step' => 3]);
+        }
 
         return back()->with('success', "Đã mở lại bài test cho ứng viên {$application->candidate->name}. Ứng viên có thể truy cập lại link làm bài.");
     }
@@ -403,83 +448,85 @@ class AZMediaATSController extends Controller
      */
     public function updateStatus(Request $request, $id)
     {
-        $application = Application::with(['candidate', 'position'])->findOrFail($id);
-        $oldStatus = $application->status;
-        $newStatus = $request->status;
-
-        $stepMap = [
-            'applied' => 1,
-            'screening' => 2,
-            'test_sent' => 2,
-            'tested' => 3,
-            'interviewing' => 4,
-            'offered' => 5,
-            'rejected' => 0,
-        ];
-
-        $application->status = $newStatus;
-        $application->stage_step = $stepMap[$newStatus] ?? 1;
-        if ($request->filled('rejection_reason')) {
-            $application->rejection_reason = $request->rejection_reason;
-        }
-        $application->save();
-
-        // Gửi email tự động theo workflow nếu chuyển trạng thái
-        if ($oldStatus !== $newStatus) {
-            if ($newStatus === 'screening') {
-                $this->triggerAutomationEmail($application, 'screening_approved');
-            } elseif ($newStatus === 'test_sent') {
-                $this->triggerAutomationEmail($application, 'test_invitation');
-            } elseif ($newStatus === 'offered') {
-                $this->triggerAutomationEmail($application, 'offer_congrats');
-            } elseif ($newStatus === 'rejected') {
-                $this->triggerAutomationEmail($application, 'thank_you_rejection');
+        $request->validate(['status' => 'required|in:applied,screening,test_sent,tested,interviewing,offered,rejected']);
+        $status = $request->input('status');
+        $reason = $request->input('rejection_reason');
+        [$application, $notify] = DB::transaction(function () use ($id, $status, $reason) {
+            $application = Application::lockForUpdate()->findOrFail($id);
+            $notify = $application->status !== $status || !$application->activitiesOpen();
+            $application->status = $status;
+            $application->stage_step = ['applied'=>1, 'screening'=>2, 'test_sent'=>3, 'tested'=>3, 'interviewing'=>4, 'offered'=>5, 'rejected'=>0][$status];
+            if ($reason) {
+                $application->rejection_reason = $reason;
             }
-        }
+            $application->save();
+            if (in_array($status, ['screening', 'test_sent', 'offered'], true)) {
+                $application->approveActivities(session('portal_authenticated_id'));
+            } elseif (in_array($status, ['applied', 'rejected'], true)) {
+                $application->accessGrant()->delete();
+            }
+            return [$application, $notify];
+        });
 
+        $templates = ['screening'=>'test_invitation', 'test_sent'=>'test_invitation', 'offered'=>'offer_congrats', 'rejected'=>'thank_you_rejection'];
+        $mailOk = !$notify || !isset($templates[$status]) || $this->triggerAutomationEmail($application, $templates[$status]);
+        $message = $mailOk ? 'Đã cập nhật hồ sơ.' : 'Đã lưu quyết định. Gửi email chưa thành công, vui lòng gửi lại.';
         if ($request->ajax()) {
-            return response()->json([
-                'success' => true,
-                'message' => "Đã chuyển trạng thái ứng viên sang: " . strtoupper($newStatus),
-                'status' => $newStatus,
-            ]);
+            return response()->json(['success'=>true, 'message'=>$message, 'status'=>$status, 'mail_ok'=>$mailOk]);
         }
-
-        return back()->with('success', "Đã cập nhật trạng thái hồ sơ thành công!");
+        return back()->with($mailOk ? 'success' : 'error', $message);
     }
 
-    /**
-     * Tự động duyệt toàn bộ hồ sơ đang ở bước 1 (Applied) và bước 2 (Screening)
-     */
     public function autoApproveAll()
     {
-        $pending = Application::with(['candidate', 'position'])
-            ->whereIn('status', ['applied', 'screening'])
-            ->get();
-
-        $count = $pending->count();
-        foreach ($pending as $appItem) {
-            $appItem->status = 'test_sent';
-            $appItem->stage_step = 3;
-            $appItem->save();
-
-            $this->triggerAutomationEmail($appItem, 'test_invitation');
-        }
-
-        return back()->with('success', "Đã tự động duyệt {$count} hồ sơ sang Bài Test và gửi email kèm link làm bài thi thành công!");
+        $count = 0;
+        $failed = 0;
+        Application::whereIn('status', ['applied', 'screening'])->chunkById(100, function ($applications) use (&$count, &$failed) {
+            foreach ($applications as $row) {
+                $application = DB::transaction(function () use ($row) {
+                    $application = Application::whereKey($row->id)->lockForUpdate()->first();
+                    if (!$application || !in_array($application->status, ['applied', 'screening'], true)) {
+                        return null;
+                    }
+                    $application->update(['status'=>'test_sent', 'stage_step'=>3]);
+                    $application->approveActivities(session('portal_authenticated_id'));
+                    return $application;
+                });
+                if ($application) {
+                    $count++;
+                    if (!$this->triggerAutomationEmail($application, 'test_invitation')) {
+                        $failed++;
+                    }
+                }
+            }
+        });
+        return back()->with($failed ? 'error' : 'success', "Đã duyệt {$count} hồ sơ. Số email gửi lỗi: {$failed}.");
     }
 
-    /**
-     * Gửi lại email thông báo cho ứng viên
-     */
     public function resendEmail(Request $request, $id)
     {
-        $application = Application::with(['candidate', 'position'])->findOrFail($id);
-        $templateCode = $request->template_code ?? 'screening_approved';
-
-        $this->triggerAutomationEmail($application, $templateCode);
-
-        return back()->with('success', "Đã gửi lại email thông báo thành công đến địa chỉ: {$application->candidate->email}");
+        $request->validate(['template_code' => 'required|exists:email_templates,code']);
+        $template = $request->template_code;
+        $opensAccess = in_array($template, Application::ACCESS_EMAILS, true);
+        // Serialize an invitation with rejection so a late delivery cannot restore revoked access.
+        return DB::transaction(function () use ($id, $template, $opensAccess) {
+            $application = Application::lockForUpdate()->findOrFail($id);
+            if ($opensAccess && $application->status === 'rejected') {
+                return back()->with('error', 'Hồ sơ đã bị từ chối. Hãy duyệt lại trước khi gửi lời mời.');
+            }
+            if (!$this->triggerAutomationEmail($application, $template)) {
+                return back()->with('error', 'Gửi email chưa thành công. Vui lòng kiểm tra cấu hình thư và gửi lại.');
+            }
+            if ($opensAccess) {
+                if ($template === 'offer_congrats') {
+                    $application->update(['status' => 'offered', 'stage_step' => 5]);
+                } elseif (in_array($application->status, ['applied', 'screening'], true)) {
+                    $application->update(['status' => 'test_sent', 'stage_step' => 3]);
+                }
+                $application->approveActivities(session('portal_authenticated_id'));
+            }
+            return back()->with('success', 'Đã gửi email.');
+        });
     }
 
     /**
@@ -531,10 +578,11 @@ class AZMediaATSController extends Controller
         $application->stage_step = 4;
         $application->save();
 
-        // Gửi email mời phỏng vấn
-        $this->triggerAutomationEmail($application, 'interview_invitation');
+        if (!$this->triggerAutomationEmail($application, 'interview_invitation')) {
+            return back()->with('warning', 'Đã lưu lịch phỏng vấn. Gửi thư mời chưa thành công, bạn có thể gửi lại từ hồ sơ ứng viên.');
+        }
 
-        return back()->with('success', 'Đã xếp lịch phỏng vấn và gửi email mời tham dự tự động cho ứng viên!');
+        return back()->with('success', 'Đã xếp lịch phỏng vấn và gửi email mời tham dự cho ứng viên.');
     }
 
     /**
@@ -545,6 +593,7 @@ class AZMediaATSController extends Controller
         $user = $this->getCurrentUser();
         $application = Application::findOrFail($id);
 
+        abort_if($request->input('auto_offer') == 1 && $user['role'] !== 'admin', 403);
         $tech = (float) $request->input('technical_score', 0);
         $logic = (float) $request->input('logic_score', 0);
         $attitude = (float) $request->input('attitude_score', 0);
@@ -573,10 +622,14 @@ class AZMediaATSController extends Controller
 
         // Nếu đề xuất pass và người chấm quyết định offer
         if ($request->recommendation === 'pass' && $request->auto_offer == 1) {
-            $application->status = 'offered';
-            $application->stage_step = 5;
-            $application->save();
-            $this->triggerAutomationEmail($application, 'offer_congrats');
+            DB::transaction(function () use ($application) {
+                $application = Application::lockForUpdate()->findOrFail($application->id);
+                $application->update(['status' => 'offered', 'stage_step' => 5]);
+                $application->approveActivities(session('portal_authenticated_id'));
+            });
+            if (!$this->triggerAutomationEmail($application, 'offer_congrats')) {
+                return back()->with('warning', 'Đã lưu đánh giá và cập nhật kết quả trúng tuyển. Gửi thư chưa thành công, bạn có thể gửi lại từ hồ sơ ứng viên.');
+            }
         }
 
         return back()->with('success', 'Đã lưu bảng điểm Scorecard đánh giá ứng viên thành công!');
@@ -588,7 +641,10 @@ class AZMediaATSController extends Controller
     private function triggerAutomationEmail(Application $application, $templateCode)
     {
         $template = EmailTemplate::where('code', $templateCode)->first();
-        if (!$template) return;
+        if (!$template) {
+            Log::warning('Thiếu mẫu thư tuyển dụng.', ['template_code' => $templateCode, 'application_id' => $application->id]);
+            return false;
+        }
 
         $trackUrl = route('azmedia.candidate.track', ['code' => $application->application_code]);
 
@@ -607,17 +663,22 @@ class AZMediaATSController extends Controller
         ];
 
         $subject = str_replace(array_keys($replacements), array_values($replacements), $template->subject);
-        $body    = str_replace(array_keys($replacements), array_values($replacements), $template->body_html);
+        $body = str_replace(array_keys($replacements), array_map('e', array_values($replacements)), $template->body_html);
+        if (in_array($templateCode, Application::ACCESS_EMAILS, true)) {
+            $dashboard = e(route('azmedia.intern.dashboard', ['application' => $application->id]));
+            $body .= '<p>Đăng nhập <a href="' . $dashboard . '">tài khoản thực tập sinh</a> để làm bài test đầu vào và điểm danh hằng ngày.</p>';
+        }
 
         // Gửi email thật qua SMTP Gmail
         $emailStatus = 'sent';
-        $errorMsg    = null;
         try {
             Mail::to($application->candidate->email, $application->candidate->name)
                 ->send(new AZMediaEmail($subject, $body, $application->candidate->name));
+            if (Mail::failures()) {
+                $emailStatus = 'failed';
+            }
         } catch (\Exception $e) {
             $emailStatus = 'failed';
-            $errorMsg    = $e->getMessage();
             Log::error("[AZ Media Email] Lỗi gửi email {$templateCode} → {$application->candidate->email}: " . $e->getMessage());
         }
 
@@ -632,16 +693,31 @@ class AZMediaATSController extends Controller
             'status'          => $emailStatus,
             'sent_at'         => now(),
         ]);
+        return $emailStatus === 'sent';
     }
 
     /**
      * Quản lý Vị trí tuyển dụng (CRUD Positions)
      */
-    public function positions()
+    public function positions(Request $request)
     {
         $user = $this->getCurrentUser();
-        $positions = InternshipPosition::withCount('applications')->latest()->get();
-        return view('azmedia.portal.positions', compact('user', 'positions'));
+        $filters = $request->validate(['q' => 'nullable|string|max:150', 'status' => 'nullable|in:open,closed']);
+        $search = trim($filters['q'] ?? '');
+        $status = $filters['status'] ?? '';
+        $allPositions = InternshipPosition::withCount('applications')->latest()->orderByDesc('id')->get();
+        $matched = $allPositions->filter(fn ($position) => $search === '' || Str::contains(
+            Str::lower(Str::ascii(implode(' ', [$position->title, $position->category, $position->department, $position->location]))),
+            Str::lower(Str::ascii($search))
+        ));
+        $counts = [
+            '' => $matched->count(),
+            'open' => $matched->where('status', 'open')->count(),
+            'closed' => $matched->where('status', 'closed')->count(),
+        ];
+        $positions = $status === '' ? $matched : $matched->where('status', $status);
+
+        return view('azmedia.portal.positions', compact('user', 'positions', 'search', 'status', 'counts'));
     }
 
     public function createPosition(Request $request)
@@ -713,6 +789,9 @@ class AZMediaATSController extends Controller
         $title = $pos->title;
         $appCount = $pos->applications()->count();
 
+        if ($appCount) {
+            return back()->with('error', 'Vị trí đã có hồ sơ. Hãy đóng tuyển để giữ lịch sử thực tập.');
+        }
         $pos->delete();
 
         return back()->with('success', "Đã xóa vị trí tuyển dụng '{$title}'" . ($appCount > 0 ? " và {$appCount} hồ sơ liên quan." : " thành công!"));

@@ -149,10 +149,6 @@
             line-height: 1.35;
         }
 
-        #candidate-test-shell .sticky .grid {
-            grid-template-columns: 1fr;
-        }
-
         #candidate-test-shell .step-tab {
             min-height: 40px;
             padding: 7px 11px;
@@ -185,6 +181,40 @@
         color: #ffffff;
         box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
     }
+    .wheel-chart-shadow {
+        position: relative;
+        isolation: isolate;
+    }
+
+    .wheel-chart-shadow::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: 1.36%;
+        border-radius: 50%;
+        box-shadow: 0 12px 26px rgba(15, 23, 42, .19);
+        pointer-events: none;
+    }
+
+    .mbti-axis-track {
+        position: relative;
+        height: 0.625rem;
+        border-radius: 9999px;
+        background: linear-gradient(to right, #4338ca var(--mbti-left-share, 50%), #0f766e var(--mbti-left-share, 50%));
+    }
+
+    .mbti-axis-track::after {
+        content: "";
+        position: absolute;
+        inset-block: -2px;
+        left: calc(50% - 1px);
+        border-left: 2px solid white;
+    }
+
+    .mbti-axis-left, .mbti-axis[data-leading="left"] .mbti-axis-status { color: #3730a3; }
+    .mbti-axis-right, .mbti-axis[data-leading="right"] .mbti-axis-status { color: #115e59; }
+    .mbti-axis[data-leading="tie"] .mbti-axis-status { color: #475569; }
+
     .slider-range::-webkit-slider-thumb {
         appearance: none;
         width: 20px;
@@ -221,22 +251,20 @@
         </div>
     </div>
 
-    <!-- 4 Tabs Chuyển đổi trực quan -->
+    <!-- Điều hướng 6 bài đánh giá -->
     <div class="max-w-5xl mx-auto px-4 sm:px-6 pb-3 pt-1">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
-            <button type="button" onclick="switchTab(1)" id="tab_btn_1" class="step-tab active py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-slate-800 text-slate-300">
-                <span>🔮</span> 1. Tính cách (NLP - DISC - MBTI)
-            </button>
-            <button type="button" onclick="switchTab(2)" id="tab_btn_2" class="step-tab py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-slate-800 text-slate-300">
-                <i class="fa-solid fa-chart-pie" aria-hidden="true"></i> 2. Bánh xe cuộc đời
-            </button>
-            <button type="button" onclick="switchTab(3)" id="tab_btn_3" class="step-tab py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-slate-800 text-slate-300">
-                <span>🎯</span> 3. Hoài bão & Động cơ
-            </button>
-            <button type="button" onclick="switchTab(4)" id="tab_btn_4" class="step-tab py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-slate-800 text-slate-300">
-                <span>🏢</span> 4. AZ Media ({{ $allQuestions->count() }} câu)
-            </button>
-        </div>
+        @php
+            $assessmentSteps = [1 => 'NLP', 2 => 'DISC', 3 => 'MBTI', 4 => 'Bánh xe cuộc đời', 5 => 'Hoài bão & động cơ', 6 => 'AZ Media'];
+        @endphp
+        <nav aria-label="Các bài đánh giá" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            @foreach($assessmentSteps as $step => $label)
+                <button type="button" onclick="switchTab({{ $step }})" id="tab_btn_{{ $step }}" aria-controls="section_{{ $step }}"
+                        @if($step === 1) aria-current="step" @endif
+                        class="step-tab {{ $step === 1 ? 'active' : '' }} flex items-center gap-1.5 rounded-xl bg-slate-800 px-3 py-2 text-xs font-bold text-slate-300 transition">
+                    {{ $step }}. {{ $label }}
+                </button>
+            @endforeach
+        </nav>
     </div>
 </div>
 
@@ -272,54 +300,13 @@
             Câu trả lời sẽ tự động lưu khi bạn thay đổi.
         </p>
 
-        <!-- ==========================================
-             PHẦN 1: BÀI TRẮC NGHIỆM TÍNH CÁCH (NLP – DISC – MBTI – NHÂN SỐ HỌC)
-             ========================================== -->
+        <!-- Bài 1 · NLP -->
         <div id="section_1" class="space-y-6">
-            <div class="bg-gradient-to-r from-orange-500 to-brand-600 rounded-3xl p-6 sm:p-8 text-white shadow-lg">
-                <div class="inline-block px-3 py-1 bg-white/20 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2">
-                    Báo Cáo Thu Hoạch & Đánh Giá Năng Lực Toàn Diện • AZ Media
-                </div>
-                <h2 class="text-xl sm:text-2xl font-black mb-2">1. ĐÁNH GIÁ NĂNG LỰC & TÍNH CÁCH (NLP – DISC – MBTI)</h2>
-                <p class="text-xs sm:text-sm text-orange-100 leading-relaxed mb-4">
-                    Thấu hiểu bản thân qua ba khía cạnh cốt lõi: <strong>NLP</strong> (Phong cách tiếp nhận và xử lý thông tin), <strong>DISC</strong> (Cách làm việc & giao tiếp), <strong>MBTI</strong> (Kiểu tính cách) kết hợp <strong>Nhân số học đường đời</strong>.
-                </p>
-
-                <!-- 4 Khái niệm tóm tắt chuẩn từ Báo cáo thu hoạch -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2">
-                    <div class="p-3 rounded-2xl bg-white/10 border border-white/20">
-                        <div class="font-extrabold text-xs flex items-center gap-1.5 text-white mb-1">
-                            <span>👁️</span> NLP (Tiếp nhận thông tin)
-                        </div>
-                        <p class="text-[11px] text-orange-100">Kiểm tra khả năng tiếp nhận và cách bạn xử lý công việc (Visual, Auditory, Kinesthetic, Ad).</p>
-                    </div>
-                    <div class="p-3 rounded-2xl bg-white/10 border border-white/20">
-                        <div class="font-extrabold text-xs flex items-center gap-1.5 text-white mb-1">
-                            <span>💼</span> DISC (Làm Việc)
-                        </div>
-                        <p class="text-[11px] text-orange-100">Xem cách bạn cư xử, giao tiếp và làm việc với người khác (D, I, S hay C - Cẩn trọng).</p>
-                    </div>
-                    <div class="p-3 rounded-2xl bg-white/10 border border-white/20">
-                        <div class="font-extrabold text-xs flex items-center gap-1.5 text-white mb-1">
-                            <span>🧠</span> MBTI (Tính Cách)
-                        </div>
-                        <p class="text-[11px] text-orange-100">Xác định kiểu tính cách: Hướng nội (I) hay Hướng ngoại (E), Cảm xúc (F) hay Lý trí (T)...</p>
-                    </div>
-                    <div class="p-3 rounded-2xl bg-white/10 border border-white/20">
-                        <div class="font-extrabold text-xs flex items-center gap-1.5 text-white mb-1">
-                            <span>🔢</span> Nhân Số Học
-                        </div>
-                        <p class="text-[11px] text-orange-100">Tra cứu con số đường đời từ ngày sinh, gắn liền với tinh thần trách nhiệm và lòng trắc ẩn.</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- MỤC 1.1: NLP (PHONG CÁCH TIẾP NHẬN & XỬ LÝ THÔNG TIN) -->
-            <div class="pt-2">
+            <div id="nlp-test" class="pt-2 scroll-mt-24">
                 <div class="flex items-center gap-2 mb-3">
-                    <span class="w-8 h-8 rounded-xl bg-orange-100 text-brand-600 flex items-center justify-center text-sm font-black">1.1</span>
+                    <span class="w-8 h-8 rounded-xl bg-orange-100 text-brand-600 flex items-center justify-center text-sm font-black">1</span>
                     <div>
-                        <h3 class="font-black text-slate-900 text-sm sm:text-base">Mô hình NLP (V-A-K-Ad)</h3>
+                        <h2 class="font-black text-slate-900 text-sm sm:text-base">NLP · Cách tiếp nhận thông tin</h2>
                         <p class="text-xs text-slate-500">Đánh giá 4 phong cách tiếp nhận: Visual (Hình ảnh), Auditory (Nghe), Kinesthetic (Cảm giác), Auditory Digital (Logic).</p>
                     </div>
                 </div>
@@ -397,11 +384,13 @@
                     <div class="space-y-3 sm:pl-11">
                         @foreach($qData['options'] as $idx => $opt)
                             <div class="p-3.5 rounded-2xl border border-slate-200 hover:border-orange-300 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
-                                <div class="text-xs sm:text-sm text-slate-800 font-medium">
-                                    <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700 mr-2">
+                                <div class="grid min-w-0 flex-1 items-start gap-1.5 text-xs font-medium text-slate-800 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-x-2.5 sm:text-sm">
+                                    <span class="justify-self-start rounded bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700">
                                         {{ $opt['badge'] }}
                                     </span>
-                                    {{ $opt['text'] }}
+                                    <span class="min-w-0 break-words leading-5">
+                                        {{ $opt['text'] }}
+                                    </span>
                                 </div>
                                 <div class="flex items-center gap-2 flex-shrink-0 self-end sm:self-auto">
                                     <span class="text-[11px] text-slate-500">Mức độ:</span>
@@ -454,12 +443,20 @@
                 </div>
             </div>
 
-            <!-- MỤC 1.2: ĐÁNH GIÁ PHONG CÁCH LÀM VIỆC (DISC) -->
-            <div class="pt-6 border-t border-slate-200">
+            <div class="flex flex-wrap justify-end gap-3 pt-4">
+                <button type="button" onclick="switchTab(2)" class="rounded-xl gradient-brand px-5 py-3 text-sm font-bold text-white shadow">
+                    Sang bài 2: DISC <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Bài 2 · DISC -->
+        <div id="section_2" class="space-y-6 hidden">
+            <div id="disc-test" class="pt-2 scroll-mt-24">
                 <div class="flex items-center gap-2 mb-3">
-                    <span class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-sm font-black">1.2</span>
+                    <span class="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-sm font-black">2</span>
                     <div>
-                        <h3 class="font-black text-slate-900 text-sm sm:text-base">Mô hình DISC (Cách cư xử & Làm việc trong nhóm)</h3>
+                        <h2 class="font-black text-slate-900 text-sm sm:text-base">DISC · Phong cách làm việc nhóm</h2>
                         <p class="text-xs text-slate-500">Xem cách bạn cư xử, giao tiếp và phối hợp với người khác: D (Quyết đoán), I (Hòa đồng), S (Điềm tĩnh), C (Cẩn trọng).</p>
                     </div>
                 </div>
@@ -527,69 +524,102 @@
                 </div>
             </div>
 
-            <!-- MỤC 1.3: ĐÁNH GIÁ KIỂU TÍNH CÁCH (MBTI) -->
-            <div class="pt-6 border-t border-slate-200">
-                <div class="flex items-center gap-2 mb-3">
-                    <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-sm font-black">1.3</span>
-                    <div>
-                        <h3 class="font-black text-slate-900 text-sm sm:text-base">Mô hình MBTI (Xu hướng tính cách & Tư duy)</h3>
-                        <p class="text-xs text-slate-500">Xem bạn thuộc kiểu tính cách nào: Hướng nội (I) hay Hướng ngoại (E), Cảm xúc (F) hay Lý trí (T)...</p>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-sm space-y-5">
-                    <!-- Cặp 1: I vs E -->
-                    <div>
-                        <label class="block text-xs sm:text-sm font-bold text-slate-900 mb-2">
-                            1. Về xu hướng năng lượng & giao tiếp (Energy Orientation): <span class="text-rose-500">*</span>
-                        </label>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                            <label class="p-3.5 rounded-2xl border border-slate-200 hover:border-indigo-400 bg-slate-50/50 flex items-start gap-3 cursor-pointer transition">
-                                <input type="radio" name="mbti_energy" value="I" class="mt-0.5 text-indigo-600 focus:ring-indigo-500">
-                                <div>
-                                    <strong class="text-slate-900 block font-bold mb-0.5">I – Hướng nội (Introversion):</strong>
-                                    <span class="text-slate-600">Bản tính trầm tĩnh, ít nói, có khả năng quan sát thầm lặng và nhìn nhận vấn đề sâu sắc hơn; nạp năng lượng qua không gian yên tĩnh.</span>
-                                </div>
-                            </label>
-                            <label class="p-3.5 rounded-2xl border border-slate-200 hover:border-indigo-400 bg-slate-50/50 flex items-start gap-3 cursor-pointer transition">
-                                <input type="radio" name="mbti_energy" value="E" class="mt-0.5 text-indigo-600 focus:ring-indigo-500">
-                                <div>
-                                    <strong class="text-slate-900 block font-bold mb-0.5">E – Hướng ngoại (Extraversion):</strong>
-                                    <span class="text-slate-600">Sôi nổi, thích kết nối đám đông, thích thể hiện ý tưởng bằng lời nói và nạp năng lượng từ các buổi giao lưu.</span>
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Cặp 2: F vs T -->
-                    <div>
-                        <label class="block text-xs sm:text-sm font-bold text-slate-900 mb-2">
-                            2. Về cách xử lý cảm xúc & ra quyết định (Decision Making): <span class="text-rose-500">*</span>
-                        </label>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                            <label class="p-3.5 rounded-2xl border border-slate-200 hover:border-indigo-400 bg-slate-50/50 flex items-start gap-3 cursor-pointer transition">
-                                <input type="radio" name="mbti_decision" value="F" class="mt-0.5 text-indigo-600 focus:ring-indigo-500">
-                                <div>
-                                    <strong class="text-slate-900 block font-bold mb-0.5">F – Cảm xúc (Feeling):</strong>
-                                    <span class="text-slate-600">Coi trọng sự hài hòa và cảm xúc con người; có sự cân bằng giữa tính thực tế và khả năng sáng tạo; giàu lòng trắc ẩn.</span>
-                                </div>
-                            </label>
-                            <label class="p-3.5 rounded-2xl border border-slate-200 hover:border-indigo-400 bg-slate-50/50 flex items-start gap-3 cursor-pointer transition">
-                                <input type="radio" name="mbti_decision" value="T" class="mt-0.5 text-indigo-600 focus:ring-indigo-500">
-                                <div>
-                                    <strong class="text-slate-900 block font-bold mb-0.5">T – Lý trí (Thinking):</strong>
-                                    <span class="text-slate-600">Đưa ra quyết định thuần túy dựa trên quy chuẩn logic, tính khách quan tuyệt đối và phân tích số liệu không thiên vị.</span>
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-                </div>
+            <div class="flex flex-wrap justify-between gap-3 pt-4">
+                <button type="button" onclick="switchTab(1)" class="rounded-xl bg-slate-100 px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-200">
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại bài 1
+                </button>
+                <button type="button" onclick="switchTab(3)" class="rounded-xl gradient-brand px-5 py-3 text-sm font-bold text-white shadow">
+                    Sang bài 3: MBTI <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </button>
             </div>
+        </div>
 
-            <!-- MỤC 1.4: THAM KHẢO NHÂN SỐ HỌC (CON SỐ ĐƯỜNG ĐỜI) -->
+        <!-- Bài 3 · MBTI -->
+        <div id="section_3" class="space-y-6 hidden">
+            <section id="mbti-test" class="pt-2 scroll-mt-24" aria-labelledby="mbti-title">
+                <div class="mb-5">
+                    <h2 id="mbti-title" class="font-black text-slate-900 text-lg sm:text-xl">3. Trắc nghiệm MBTI</h2>
+                    <p class="mt-1 text-sm text-slate-600 max-w-3xl">16 câu hỏi, chia đều cho 4 cặp khuynh hướng: E/I, S/N, T/F và J/P. Chọn phương án gần với cách bạn thường hành động nhất; đây là kết quả tham khảo, không phải đánh giá năng lực.</p>
+                </div>
+
+                <div class="space-y-4">
+                    @foreach($mbtiQuestions as $number => $question)
+                        <fieldset class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+                            <legend class="sr-only">Câu {{ $number }}: {{ $question['prompt'] }}</legend>
+                            <div class="flex items-start gap-3 mb-4">
+                                <span class="shrink-0 w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-black">{{ $number }}</span>
+                                <div>
+                                    <p class="text-[11px] uppercase tracking-wide font-bold text-indigo-700">{{ $question['axis'] }}</p>
+                                    <h4 class="mt-1 font-bold text-slate-900 text-sm sm:text-base">{{ $question['prompt'] }}</h4>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                @foreach($question['options'] as $code => $option)
+                                    <label class="p-4 rounded-xl border border-slate-200 hover:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500 bg-slate-50 cursor-pointer transition flex items-start gap-3">
+                                        <input type="radio" name="mbti[{{ $number }}]" value="{{ $code }}" class="mt-0.5 text-indigo-600 focus:ring-indigo-500" required>
+                                        <span class="text-sm text-slate-700"><strong class="text-slate-950">{{ $code }}</strong> — {{ $option }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </fieldset>
+                    @endforeach
+                </div>
+
+                <div class="flex justify-end pt-5">
+                    <button type="button" onclick="submitMbtiResult()" aria-controls="mbti_result" class="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-700 px-6 py-3 text-sm font-bold text-white transition hover:bg-indigo-800 sm:w-auto">
+                        <i class="fa-solid fa-chart-simple" aria-hidden="true"></i> Xem kết quả MBTI
+                    </button>
+                </div>
+
+                <section id="mbti_result" class="hidden mt-5 scroll-mt-36 overflow-hidden rounded-3xl border border-indigo-200 bg-white" aria-labelledby="mbti_result_title" tabindex="-1">
+                    <div class="flex flex-col items-start gap-5 bg-slate-900 p-5 text-white sm:flex-row sm:items-center sm:p-7">
+                        <span id="mbti_result_code" class="inline-flex shrink-0 items-center rounded-2xl bg-indigo-200 px-4 py-3 text-2xl font-black tracking-tight text-indigo-950"></span>
+                        <div>
+                            <h4 id="mbti_result_title" class="text-xl font-black text-white sm:text-2xl"></h4>
+                            <p id="mbti_result_summary" class="mt-2 max-w-3xl text-sm leading-relaxed text-slate-200"></p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4 p-5 sm:p-7">
+                        <h5 class="text-base font-extrabold text-slate-900">Bốn cặp xu hướng</h5>
+                        @php
+                            $mbtiAxes = [
+                                ['Nguồn năng lượng', 'E', 'Hướng ngoại', 'I', 'Hướng nội'],
+                                ['Tiếp nhận thông tin', 'S', 'Thực tế', 'N', 'Trực giác'],
+                                ['Ra quyết định', 'T', 'Lý trí', 'F', 'Cảm xúc'],
+                                ['Cách tổ chức', 'J', 'Có kế hoạch', 'P', 'Linh hoạt'],
+                            ];
+                        @endphp
+                        <ul id="mbti_result_axes" class="grid grid-cols-1 gap-3 md:grid-cols-2">
+                            @foreach($mbtiAxes as [$axis, $left, $leftName, $right, $rightName])
+                                <li class="mbti-axis rounded-2xl border border-slate-200 bg-slate-50 p-4" data-mbti-left="{{ $left }}" data-mbti-right="{{ $right }}">
+                                    <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                                        <h6 class="text-sm font-extrabold text-slate-900">{{ $axis }}</h6>
+                                        <span class="mbti-axis-status text-xs font-semibold" data-mbti-status></span>
+                                    </div>
+                                    <div class="mbti-axis-track" aria-hidden="true"></div>
+                                    <div class="mt-2 grid grid-cols-2 gap-2 text-xs leading-5">
+                                        <div class="mbti-axis-left">
+                                            <span class="font-bold">{{ $left }} · {{ $leftName }}</span>
+                                            <span class="block tabular-nums" data-mbti-score="{{ $left }}"></span>
+                                        </div>
+                                        <div class="mbti-axis-right text-right">
+                                            <span class="font-bold">{{ $right }} · {{ $rightName }}</span>
+                                            <span class="block tabular-nums" data-mbti-score="{{ $right }}"></span>
+                                        </div>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                        <p id="mbti_tie_note" class="hidden text-xs leading-relaxed text-slate-600">Khi một cặp bằng điểm, hệ thống dùng chữ bên phải để tạo mã MBTI. Hai xu hướng trong cặp vẫn được hiển thị là cân bằng.</p>
+                    </div>
+                </section>
+            </section>
+
+            <!-- THAM KHẢO NHÂN SỐ HỌC (CON SỐ ĐƯỜNG ĐỜI) -->
             <div class="pt-6 border-t border-slate-200">
                 <div class="flex items-center gap-2 mb-3">
-                    <span class="w-8 h-8 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center text-sm font-black">1.4</span>
+                    <span class="w-8 h-8 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center text-sm font-black"><i class="fa-solid fa-hashtag" aria-hidden="true"></i></span>
                     <div>
                         <h3 class="font-black text-slate-900 text-sm sm:text-base">Nhân số học (Con số đường đời)</h3>
                         <p class="text-xs text-slate-500">Tham khảo con số đường đời theo ngày sinh để thấu hiểu bản mệnh, lòng trắc ẩn và tinh thần trách nhiệm.</p>
@@ -629,17 +659,20 @@
                 </div>
             </div>
 
-            <div class="flex justify-end pt-4">
-                <button type="button" onclick="switchTab(2)" class="px-8 py-3.5 rounded-xl font-bold text-white gradient-brand shadow hover:shadow-lg transition flex items-center gap-2 text-sm">
-                    Sang Phần 2: Bánh Xe Cuộc Đời <i class="fa-solid fa-arrow-right"></i>
+            <div class="flex flex-wrap justify-between gap-3 pt-4">
+                <button type="button" onclick="switchTab(2)" class="rounded-xl bg-slate-100 px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-200">
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại bài 2
+                </button>
+                <button type="button" onclick="switchTab(4)" class="rounded-xl gradient-brand px-5 py-3 text-sm font-bold text-white shadow">
+                    Sang bài 4: Bánh xe cuộc đời <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
 
         <!-- ==========================================
-             PHẦN 2: BÁNH XE CUỘC ĐỜI (WHEEL OF LIFE)
+             PHẦN 4: BÁNH XE CUỘC ĐỜI (WHEEL OF LIFE)
              ========================================== -->
-        <div id="section_2" class="space-y-6 hidden">
+        <div id="section_4" class="space-y-6 hidden">
             <div class="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-3xl p-6 sm:p-8 text-white shadow-lg">
                 <div class="inline-block px-3 py-1 bg-white/20 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2">
                     Tư Duy Cân Bằng Bản Thân • Coaching AZ Media
@@ -650,109 +683,157 @@
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-                <!-- 8 Sliders Cân bằng -->
-                <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-                    <h3 class="font-extrabold text-sm text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-2 flex items-center gap-2">
-                        <i class="fa-solid fa-sliders text-emerald-600"></i> Bánh xe cuộc đời hiện tại
-                    </h3>
+            @php
+                $wheelItems = [
+                    'finance'         => ['title' => 'Tài chính', 'short_label' => 'Tài chính', 'val' => 4, 'icon' => 'fa-coins', 'color' => 'text-amber-500'],
+                    'personal_growth' => ['title' => 'Phát triển bản thân', 'short_label' => 'Phát triển', 'val' => 8, 'icon' => 'fa-brain', 'color' => 'text-indigo-500'],
+                    'health'          => ['title' => 'Sức khỏe', 'short_label' => 'Sức khỏe', 'val' => 7, 'icon' => 'fa-heart-pulse', 'color' => 'text-rose-500'],
+                    'family'          => ['title' => 'Gia đình', 'short_label' => 'Gia đình', 'val' => 9, 'icon' => 'fa-house-user', 'color' => 'text-blue-500'],
+                    'relationships'   => ['title' => 'Các mối quan hệ', 'short_label' => 'Quan hệ', 'val' => 5, 'icon' => 'fa-users', 'color' => 'text-emerald-500'],
+                    'social_life'     => ['title' => 'Đời sống xã hội', 'short_label' => 'Xã hội', 'val' => 6, 'icon' => 'fa-champagne-glasses', 'color' => 'text-purple-500'],
+                    'spirituality'    => ['title' => 'Đời sống tinh thần', 'short_label' => 'Tinh thần', 'val' => 7, 'icon' => 'fa-spa', 'color' => 'text-teal-500'],
+                    'career'          => ['title' => 'Sự nghiệp', 'short_label' => 'Sự nghiệp', 'val' => 5, 'icon' => 'fa-briefcase', 'color' => 'text-orange-500'],
+                ];
+                $wheelChartItems = [];
+                foreach ($wheelItems as $key => $item) {
+                    $wheelChartItems[] = [
+                        'key' => $key,
+                        'short_label' => $item['short_label'],
+                        'score' => $item['val'],
+                    ];
+                }
+            @endphp
 
-                    @php
-                        $wheelItems = [
-                            'finance'         => ['title' => 'Tài chính', 'short_label' => 'Tài chính', 'val' => 4, 'icon' => 'fa-coins', 'color' => 'text-amber-500'],
-                            'personal_growth' => ['title' => 'Phát triển bản thân', 'short_label' => 'Phát triển', 'val' => 8, 'icon' => 'fa-brain', 'color' => 'text-indigo-500'],
-                            'health'          => ['title' => 'Sức khỏe', 'short_label' => 'Sức khỏe', 'val' => 7, 'icon' => 'fa-heart-pulse', 'color' => 'text-rose-500'],
-                            'family'          => ['title' => 'Gia đình', 'short_label' => 'Gia đình', 'val' => 9, 'icon' => 'fa-house-user', 'color' => 'text-blue-500'],
-                            'relationships'   => ['title' => 'Các mối quan hệ', 'short_label' => 'Quan hệ', 'val' => 5, 'icon' => 'fa-users', 'color' => 'text-emerald-500'],
-                            'social_life'     => ['title' => 'Đời sống xã hội', 'short_label' => 'Xã hội', 'val' => 6, 'icon' => 'fa-champagne-glasses', 'color' => 'text-purple-500'],
-                            'spirituality'    => ['title' => 'Đời sống tinh thần', 'short_label' => 'Tinh thần', 'val' => 7, 'icon' => 'fa-spa', 'color' => 'text-teal-500'],
-                            'career'          => ['title' => 'Sự nghiệp', 'short_label' => 'Sự nghiệp', 'val' => 5, 'icon' => 'fa-briefcase', 'color' => 'text-orange-500'],
-                        ];
-                        $wheelChartItems = [];
-                        foreach ($wheelItems as $key => $item) {
-                            $wheelChartItems[] = [
-                                'key' => $key,
-                                'short_label' => $item['short_label'],
-                                'score' => $item['val'],
-                            ];
-                        }
-                    @endphp
-
-                    @foreach($wheelItems as $key => $w)
-                        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                            <div class="flex justify-between items-center mb-1 text-xs font-bold text-slate-800">
-                                <span class="flex items-center gap-1.5">
-                                    <i class="fa-solid {{ $w['icon'] }} {{ $w['color'] }}"></i> {{ $w['title'] }}
-                                </span>
-                                <span id="val_label_{{ $key }}" class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-extrabold text-xs">
-                                    {{ $w['val'] }}/10
-                                </span>
-                            </div>
-                            <input type="range" name="wheel[{{ $key }}]" min="1" max="10" value="{{ $w['val'] }}"
-                                   oninput="updateWheelValue('{{ $key }}', this.value)"
-                                   class="slider-range w-full h-2 bg-slate-200 rounded-lg cursor-pointer accent-emerald-600">
+            {{-- ===== THẺ 1: BÁNH XE CUỘC ĐỜI HIỆN TẠI ===== --}}
+            <div class="bg-white rounded-3xl border-2 border-emerald-200 shadow-md overflow-hidden">
+                {{-- Header thẻ --}}
+                <div class="bg-gradient-to-r from-emerald-50 to-teal-50 border-b border-emerald-200 px-6 py-4">
+                    <div class="flex items-center gap-3">
+                        <span class="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-lg shadow-sm">
+                            <i class="fa-solid fa-sliders"></i>
+                        </span>
+                        <div>
+                            <h3 class="font-black text-base text-emerald-900 uppercase tracking-wide">
+                                <i class="fa-solid fa-clock text-emerald-600 mr-1"></i> Bánh xe cuộc đời hiện tại
+                            </h3>
+                            <p class="text-xs text-emerald-700">Tự đánh giá mức độ hài lòng của bạn ở thời điểm hiện tại</p>
                         </div>
-                    @endforeach
+                    </div>
                 </div>
 
-                <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm lg:sticky lg:top-28 self-start">
-                    <h3 class="font-extrabold text-sm text-slate-800 mb-1 text-center">
-                        Bánh xe cuộc đời hiện tại của bạn
-                    </h3>
-                    <p class="text-xs text-slate-500 text-center mb-3">Mỗi múi tương ứng với một lĩnh vực</p>
-                    <div class="w-full max-w-[500px] mx-auto aspect-square">
-                        @include('azmedia.candidate.partials.wheel_chart', ['chartId' => 'wheelChart'])
+                {{-- Nội dung: Sliders + Chart trong cùng 1 thẻ --}}
+                <div class="p-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                        {{-- Cột trái: 8 Sliders --}}
+                        <div class="space-y-3">
+                            @foreach($wheelItems as $key => $w)
+                                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                                    <div class="flex justify-between items-center mb-1 text-xs font-bold text-slate-800">
+                                        <span class="flex items-center gap-1.5">
+                                            <i class="fa-solid {{ $w['icon'] }} {{ $w['color'] }}"></i> {{ $w['title'] }}
+                                        </span>
+                                        <span id="val_label_{{ $key }}" class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-extrabold text-xs">
+                                            {{ $w['val'] }}/10
+                                        </span>
+                                    </div>
+                                    <input type="range" name="wheel[{{ $key }}]" min="1" max="10" value="{{ $w['val'] }}"
+                                           oninput="updateWheelValue('{{ $key }}', this.value)"
+                                           class="slider-range w-full h-2 bg-slate-200 rounded-lg cursor-pointer accent-emerald-600">
+                                </div>
+                            @endforeach
+                        </div>
+
+                        {{-- Cột phải: Biểu đồ Bánh xe --}}
+                        <div class="lg:sticky lg:top-28 self-start text-center">
+                            <h4 class="font-extrabold text-sm text-slate-800 mb-1">
+                                Bánh xe cuộc đời hiện tại của bạn
+                            </h4>
+                            <p class="text-xs text-slate-500 mb-3">Mỗi múi tương ứng với một lĩnh vực</p>
+                            <div class="wheel-chart-shadow w-full max-w-[420px] mx-auto aspect-square">
+                                @include('azmedia.candidate.partials.wheel_chart', ['chartId' => 'wheelChart'])
+                            </div>
+                            <p class="text-xs text-slate-600 mt-3">
+                                Điểm càng đồng đều, các lĩnh vực trong cuộc sống càng cân bằng.
+                            </p>
+                        </div>
                     </div>
-                    <p class="text-xs text-slate-600 text-center mt-3">
-                        Điểm càng đồng đều, các lĩnh vực trong cuộc sống càng cân bằng.
-                    </p>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start mt-6">
-                <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-                    <h3 class="font-extrabold text-sm text-slate-800 uppercase tracking-wider border-b border-slate-100 pb-2 flex items-center gap-2">
-                        <i class="fa-solid fa-bullseye text-emerald-600"></i> Bánh xe cuộc đời mong muốn trong 10 năm tới
-                    </h3>
+            {{-- ===== ĐƯỜNG PHÂN CÁCH GIỮA 2 KHỐI ===== --}}
+            <div class="flex items-center gap-4 my-2">
+                <div class="flex-1 h-px bg-gradient-to-r from-transparent via-slate-300 to-transparent"></div>
+                <div class="flex items-center gap-2 px-4 py-2 rounded-full bg-slate-100 border border-slate-200">
+                    <i class="fa-solid fa-arrow-down text-emerald-600 text-xs"></i>
+                    <span class="text-xs font-bold text-slate-600 uppercase tracking-wider">Mong muốn trong tương lai</span>
+                    <i class="fa-solid fa-arrow-down text-emerald-600 text-xs"></i>
+                </div>
+                <div class="flex-1 h-px bg-gradient-to-r from-transparent via-slate-300 to-transparent"></div>
+            </div>
 
-                    @foreach($wheelItems as $key => $w)
-                        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                            <div class="flex justify-between items-center mb-1 text-xs font-bold text-slate-800">
-                                <span class="flex items-center gap-1.5">
-                                    <i class="fa-solid {{ $w['icon'] }} {{ $w['color'] }}"></i> {{ $w['title'] }}
-                                </span>
-                                <span id="desired_val_label_{{ $key }}" class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-extrabold text-xs">
-                                    5/10
-                                </span>
-                            </div>
-                            <input type="range" name="desired_wheel[{{ $key }}]" min="1" max="10" value="5"
-                                   oninput="updateDesiredWheelValue('{{ $key }}', this.value)"
-                                   class="slider-range w-full h-2 bg-slate-200 rounded-lg cursor-pointer accent-emerald-600">
+            {{-- ===== THẺ 2: BÁNH XE CUỘC ĐỜI MONG MUỐN 10 NĂM TỚI ===== --}}
+            <div class="bg-white rounded-3xl border-2 border-blue-200 shadow-md overflow-hidden">
+                {{-- Header thẻ --}}
+                <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-200 px-6 py-4">
+                    <div class="flex items-center gap-3">
+                        <span class="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-lg shadow-sm">
+                            <i class="fa-solid fa-bullseye"></i>
+                        </span>
+                        <div>
+                            <h3 class="font-black text-base text-blue-900 uppercase tracking-wide">
+                                <i class="fa-solid fa-rocket text-blue-600 mr-1"></i> Bánh xe cuộc đời mong muốn trong 10 năm tới
+                            </h3>
+                            <p class="text-xs text-blue-700">Mức độ bạn hướng đến ở mỗi lĩnh vực trong tương lai</p>
                         </div>
-                    @endforeach
+                    </div>
                 </div>
 
-                <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm lg:sticky lg:top-28 self-start">
-                    <h3 class="font-extrabold text-sm text-slate-800 mb-1 text-center">
-                        Bánh xe cuộc đời mong muốn trong 10 năm tới
-                    </h3>
-                    <p class="text-xs text-slate-500 text-center mb-3">Mức độ bạn hướng đến ở mỗi lĩnh vực</p>
-                    @php
-                        $desiredWheelChartItems = [];
-                        foreach ($wheelItems as $key => $item) {
-                            $desiredWheelChartItems[] = [
-                                'key' => $key,
-                                'short_label' => $item['short_label'],
-                                'score' => 5,
-                            ];
-                        }
-                    @endphp
-                    <div class="w-full max-w-[500px] mx-auto aspect-square">
-                        @include('azmedia.candidate.partials.wheel_chart', ['chartId' => 'desiredWheelChart', 'wheelChartItems' => $desiredWheelChartItems])
+                {{-- Nội dung: Sliders + Chart trong cùng 1 thẻ --}}
+                <div class="p-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                        {{-- Cột trái: 8 Sliders --}}
+                        <div class="space-y-3">
+                            @foreach($wheelItems as $key => $w)
+                                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                                    <div class="flex justify-between items-center mb-1 text-xs font-bold text-slate-800">
+                                        <span class="flex items-center gap-1.5">
+                                            <i class="fa-solid {{ $w['icon'] }} {{ $w['color'] }}"></i> {{ $w['title'] }}
+                                        </span>
+                                        <span id="desired_val_label_{{ $key }}" class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-800 font-extrabold text-xs">
+                                            5/10
+                                        </span>
+                                    </div>
+                                    <input type="range" name="desired_wheel[{{ $key }}]" min="1" max="10" value="5"
+                                           oninput="updateDesiredWheelValue('{{ $key }}', this.value)"
+                                           class="slider-range w-full h-2 bg-slate-200 rounded-lg cursor-pointer accent-blue-600">
+                                </div>
+                            @endforeach
+                        </div>
+
+                        {{-- Cột phải: Biểu đồ Bánh xe --}}
+                        <div class="lg:sticky lg:top-28 self-start text-center">
+                            <h4 class="font-extrabold text-sm text-slate-800 mb-1">
+                                Bánh xe cuộc đời mong muốn trong 10 năm tới
+                            </h4>
+                            <p class="text-xs text-slate-500 mb-3">Mức độ bạn hướng đến ở mỗi lĩnh vực</p>
+                            @php
+                                $desiredWheelChartItems = [];
+                                foreach ($wheelItems as $key => $item) {
+                                    $desiredWheelChartItems[] = [
+                                        'key' => $key,
+                                        'short_label' => $item['short_label'],
+                                        'score' => 5,
+                                    ];
+                                }
+                            @endphp
+                            <div class="wheel-chart-shadow w-full max-w-[420px] mx-auto aspect-square">
+                                @include('azmedia.candidate.partials.wheel_chart', ['chartId' => 'desiredWheelChart', 'wheelChartItems' => $desiredWheelChartItems])
+                            </div>
+                            <p class="text-xs text-slate-600 mt-3">
+                                Hãy chọn mức độ mong muốn cân đối với con đường phát triển của bạn.
+                            </p>
+                        </div>
                     </div>
-                    <p class="text-xs text-slate-600 text-center mt-3">
-                        Hãy chọn mức độ mong muốn cân đối với con đường phát triển của bạn.
-                    </p>
                 </div>
             </div>
 
@@ -770,19 +851,19 @@
             </div>
 
             <div class="flex justify-between pt-4">
-                <button type="button" onclick="switchTab(1)" class="px-6 py-3 rounded-xl font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition text-xs sm:text-sm">
-                    <i class="fa-solid fa-arrow-left"></i> Quay lại Phần 1
+                <button type="button" onclick="switchTab(3)" class="px-6 py-3 rounded-xl font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition text-xs sm:text-sm">
+                    <i class="fa-solid fa-arrow-left"></i> Quay lại bài 3
                 </button>
-                <button type="button" onclick="switchTab(3)" class="px-8 py-3.5 rounded-xl font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow hover:shadow-lg transition flex items-center gap-2 text-xs sm:text-sm">
-                    Sang Phần 3: Hoài Bão & Động Cơ <i class="fa-solid fa-arrow-right"></i>
+                <button type="button" onclick="switchTab(5)" class="px-8 py-3.5 rounded-xl font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow hover:shadow-lg transition flex items-center gap-2 text-xs sm:text-sm">
+                    Sang bài 5: Hoài bão & động cơ <i class="fa-solid fa-arrow-right"></i>
                 </button>
             </div>
         </div>
 
         <!-- ==========================================
-             PHẦN 3: HOÀI BÃO, ĐỘNG CƠ & KHẢO SÁT ỨNG VIÊN (File 1)
+             PHẦN 5: HOÀI BÃO, ĐỘNG CƠ & KHẢO SÁT ỨNG VIÊN (File 1)
              ========================================== -->
-        <div id="section_3" class="space-y-6 hidden">
+        <div id="section_5" class="space-y-6 hidden">
             <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-3xl p-6 sm:p-8 text-white shadow-lg">
                 <div class="inline-block px-3 py-1 bg-white/20 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2">
                     Khảo Sát Tuyển Dụng AZ Homes - AZ Media
@@ -871,19 +952,19 @@
             </div>
 
             <div class="flex justify-between pt-4">
-                <button type="button" onclick="switchTab(2)" class="px-6 py-3 rounded-xl font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition text-xs sm:text-sm">
-                    <i class="fa-solid fa-arrow-left"></i> Quay lại Phần 2
+                <button type="button" onclick="switchTab(4)" class="px-6 py-3 rounded-xl font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition text-xs sm:text-sm">
+                    <i class="fa-solid fa-arrow-left"></i> Quay lại bài 4
                 </button>
-                <button type="button" onclick="switchTab(4)" class="px-8 py-3.5 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 shadow hover:shadow-lg transition flex items-center gap-2 text-xs sm:text-sm">
-                    Sang Phần 4: Tìm Hiểu Về AZ Media <i class="fa-solid fa-arrow-right"></i>
+                <button type="button" onclick="switchTab(6)" class="px-8 py-3.5 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 shadow hover:shadow-lg transition flex items-center gap-2 text-xs sm:text-sm">
+                    Sang bài 6: Tìm hiểu AZ Media <i class="fa-solid fa-arrow-right"></i>
                 </button>
             </div>
         </div>
 
         <!-- ==========================================
-             PHẦN 4: TÌM HIỂU VỀ DOANH NGHIỆP AZ MEDIA
+             PHẦN 6: TÌM HIỂU VỀ DOANH NGHIỆP AZ MEDIA
              ========================================== -->
-        <div id="section_4" class="space-y-6 hidden">
+        <div id="section_6" class="space-y-6 hidden">
             <div class="bg-gradient-to-r from-orange-600 via-brand-600 to-amber-600 rounded-3xl p-6 sm:p-8 text-white shadow-lg">
                 <div class="inline-block px-3 py-1 bg-white/20 rounded-full text-xs font-extrabold uppercase tracking-wider mb-2">
                     Văn Hóa Doanh Nghiệp & Định Hướng Đồng Hành • AZ Media
@@ -1039,8 +1120,8 @@
 
             <!-- Nút Hoàn thành & Nộp bài -->
             <div class="p-6 bg-white rounded-3xl border border-slate-200 shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
-                <button type="button" onclick="switchTab(3)" class="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition text-xs sm:text-sm">
-                    <i class="fa-solid fa-arrow-left"></i> Xem lại Phần 3
+                <button type="button" onclick="switchTab(5)" class="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition text-xs sm:text-sm">
+                    <i class="fa-solid fa-arrow-left"></i> Quay lại bài 5
                 </button>
                 <button type="button" id="submit_test_btn" onclick="submitAssessmentTest()"
                         class="w-full sm:w-auto px-10 py-3.5 rounded-xl font-bold text-white gradient-brand shadow-lg hover:shadow-xl transition text-sm flex items-center justify-center gap-2">
@@ -1068,20 +1149,23 @@
             return false;
         }
 
-        for (let i = 1; i <= 4; i++) {
+        for (let i = 1; i <= {{ count($assessmentSteps) }}; i++) {
             const sec = document.getElementById(`section_${i}`);
             const btn = document.getElementById(`tab_btn_${i}`);
             if (sec && btn) {
                 if (i === step) {
                     sec.classList.remove('hidden');
                     btn.classList.add('active');
+                    btn.setAttribute('aria-current', 'step');
                 } else {
                     sec.classList.add('hidden');
                     btn.classList.remove('active');
+                    btn.removeAttribute('aria-current');
                 }
             }
         }
-        window.scrollTo({ top: 120, behavior: 'smooth' });
+        document.getElementById(`tab_btn_${step}`)?.focus({ preventScroll: true });
+        window.scrollTo({ top: 120, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         return true;
     }
 
@@ -1106,6 +1190,7 @@
         if (testForm) {
             testForm.addEventListener('input', markDraftDirty);
             testForm.addEventListener('change', markDraftDirty);
+            requireTypedAnswers(testForm);
         }
 
         document.querySelectorAll('select[name^="nlp["]').forEach(function(select) {
@@ -1115,7 +1200,38 @@
         });
         updateNlpRatings();
 
+        document.getElementById('mbti-test').addEventListener('change', function(event) {
+            if (event.target.matches('input[type="radio"]')) {
+                document.getElementById('mbti_result').classList.add('hidden');
+            }
+        });
     });
+
+    function requireTypedAnswers(form) {
+        const notice = document.createElement('p');
+        notice.className = 'mt-2 text-xs font-semibold text-amber-900';
+        notice.setAttribute('role', 'status');
+        let warnedField = null;
+
+        function preventTextTransfer(event) {
+            if (!event.target.matches('textarea') || !event.cancelable) return;
+            event.preventDefault();
+            warnedField = event.target;
+            warnedField.insertAdjacentElement('afterend', notice);
+            notice.textContent = 'Vui lòng tự gõ câu trả lời. Ô này không cho phép dán hoặc kéo thả văn bản.';
+        }
+
+        form.addEventListener('paste', preventTextTransfer);
+        form.addEventListener('drop', preventTextTransfer);
+        form.addEventListener('beforeinput', function(event) {
+            if (/^insertFrom(?:Paste|Drop)/.test(event.inputType)) preventTextTransfer(event);
+        });
+        form.addEventListener('input', function(event) {
+            if (event.target !== warnedField) return;
+            notice.remove();
+            warnedField = null;
+        });
+    }
 
     function restoreDraftFields() {
         const form = document.getElementById('test_form');
@@ -1357,6 +1473,76 @@
         return true;
     }
 
+    function submitMbtiResult() {
+        const scores = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+        const missing = [];
+
+        document.querySelectorAll('#mbti-test fieldset').forEach(function(fieldset, index) {
+            const selected = fieldset.querySelector('input[type="radio"]:checked');
+            if (!selected) {
+                missing.push(index + 1);
+                return;
+            }
+            scores[selected.value]++;
+        });
+
+        if (missing.length > 0) {
+            alert(`Bạn còn chưa trả lời ${missing.length} câu MBTI: ${missing.join(', ')}.\n\nVui lòng hoàn thành trước khi xem kết quả.`);
+            const missingFieldset = document.querySelectorAll('#mbti-test fieldset')[missing[0] - 1];
+            if (missingFieldset) missingFieldset.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+
+        const code =
+            (scores.E > scores.I ? 'E' : 'I') +
+            (scores.S > scores.N ? 'S' : 'N') +
+            (scores.T > scores.F ? 'T' : 'F') +
+            (scores.J > scores.P ? 'J' : 'P');
+
+        const profiles = {
+            ISTJ: ['Người thực tế có trách nhiệm', 'Trung thành, kỷ luật và đáng tin cậy. Bạn thường làm việc có hệ thống, giữ lời hứa và hoàn thành công việc với tiêu chuẩn rõ ràng.'],
+            ISFJ: ['Người bảo vệ ân cần', 'Chu đáo, kiên nhẫn và có trách nhiệm. Bạn chú ý đến nhu cầu của người khác và thường góp phần tạo dựng sự ổn định, đáng tin cậy.'],
+            INFJ: ['Người có tầm nhìn thấu hiểu', 'Tư duy sâu sắc, giàu trực giác và luôn hướng đến ý nghĩa lâu dài. Bạn có thể hiểu cảm nhận của người khác và mong muốn tạo ra tác động tích cực.'],
+            INTJ: ['Người chiến lược', 'Độc lập, logic và có khả năng lập kế hoạch dài hạn. Bạn thích nghiên cứu bản chất vấn đề để tìm ra giải pháp hiệu quả.'],
+            ISTP: ['Người phân tích thực tế', 'Bình tĩnh, linh hoạt và giỏi xử lý tình huống thực tế. Bạn thích tìm hiểu cơ chế vận hành và hành động trực tiếp khi cần.'],
+            ISFP: ['Người nghệ sĩ dịu dàng', 'Nhạy cảm, chân thành và coi trọng sự tự do cá nhân. Bạn thường thể hiện giá trị qua trải nghiệm, thẩm mỹ và hành động cụ thể.'],
+            INFP: ['Người lý tưởng hòa nhã', 'Giàu cảm hứng, có nguyên tắc và coi trọng sự phù hợp với giá trị cá nhân. Bạn mong muốn đóng góp theo cách chân thành và ý nghĩa.'],
+            INTP: ['Người tư duy khám phá', 'Tò mò, phân tích sâu và thích giải quyết vấn đề bằng lý lẽ. Bạn thường đặt câu hỏi để hiểu hệ thống và phát hiện mô hình.'],
+            ESTP: ['Người hành động linh hoạt', 'Năng động, thực tế và phản ứng nhanh trước cơ hội. Bạn thích thử nghiệm, giải quyết vấn đề ngay và thích ứng linh hoạt.'],
+            ESFP: ['Người lan tỏa nhiệt huyết', 'Nhiệt tình, cởi mở và trân trọng trải nghiệm. Bạn có khả năng kết nối mọi người và mang lại năng lượng tích cực.'],
+            ENFP: ['Người truyền cảm hứng', 'Sáng tạo, ưa kết nối và luôn tìm kiếm khả năng mới. Bạn có thể truyền cảm hứng, mở ra ý tưởng và thúc đẩy đổi mới.'],
+            ENTP: ['Người tư duy sáng tạo', 'Thông minh, linh hoạt và yêu thích tranh luận ý tưởng. Bạn giỏi nhìn ra góc nhìn mới và thử thách các giả định.'],
+            ESTJ: ['Người tổ chức quyết đoán', 'Thực tế, dứt khoát và tập trung vào hiệu quả. Bạn giỏi thiết lập quy trình, phân công rõ ràng và dẫn dắt việc đến đích.'],
+            ESFJ: ['Người chăm sóc tập thể', 'Cởi mở, hòa đồng và coi trọng sự gắn kết. Bạn chú ý đến nhu cầu của người khác và dễ tạo môi trường hợp tác.'],
+            ENFJ: ['Người dẫn dắt truyền cảm hứng', 'Nhiệt huyết, thấu hiểu và hướng đến phát triển cộng đồng. Bạn giỏi khích lệ mọi người cùng hướng tới mục tiêu chung.'],
+            ENTJ: ['Người lãnh đạo chiến lược', 'Quyết đoán, có định hướng và giỏi tổ chức nguồn lực. Bạn thường nhìn ra mục tiêu lớn và xây dựng kế hoạch để đạt được.']
+        };
+
+        const profile = profiles[code];
+        document.getElementById('mbti_result_code').textContent = code;
+        document.getElementById('mbti_result_title').textContent = profile[0];
+        document.getElementById('mbti_result_summary').textContent = profile[1];
+        const result = document.getElementById('mbti_result');
+        let hasTie = false;
+        result.querySelectorAll('[data-mbti-left]').forEach(function(axis) {
+            const { mbtiLeft: left, mbtiRight: right } = axis.dataset;
+            const leftScore = scores[left];
+            const rightScore = scores[right];
+            const total = leftScore + rightScore;
+            const tied = leftScore === rightScore;
+            hasTie = hasTie || tied;
+            axis.dataset.leading = tied ? 'tie' : leftScore > rightScore ? 'left' : 'right';
+            axis.style.setProperty('--mbti-left-share', `${total ? leftScore / total * 100 : 50}%`);
+            axis.querySelector('[data-mbti-status]').textContent = tied ? 'Cân bằng' : `Nghiêng về ${leftScore > rightScore ? left : right}`;
+            axis.querySelector(`[data-mbti-score="${left}"]`).textContent = `${leftScore}/${total}`;
+            axis.querySelector(`[data-mbti-score="${right}"]`).textContent = `${rightScore}/${total}`;
+        });
+        document.getElementById('mbti_tie_note').classList.toggle('hidden', !hasTie);
+        result.classList.remove('hidden');
+        result.focus({ preventScroll: true });
+        result.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    }
+
     function updateWheelValue(key, val) {
         const label = document.getElementById(`val_label_${key}`);
         if (label) label.textContent = `${val}/10`;
@@ -1454,37 +1640,35 @@
         nlpQuestions.forEach(function(selects, question) {
             const unanswered = selects.filter(select => !select.value).length;
             if (unanswered > 0) {
-                missingItems.push(`Phần 1 - NLP, Câu ${question}: còn ${unanswered} mức điểm chưa chọn`);
+                missingItems.push(`Bài 1 - NLP, Câu ${question}: còn ${unanswered} mức điểm chưa chọn`);
                 firstMissingSection ??= 1;
             }
         });
 
         if (!document.querySelector('input[name="disc_choice"]:checked')) {
-            missingItems.push('Phần 1 - DISC: chưa chọn xu hướng làm việc');
-            firstMissingSection ??= 1;
+            missingItems.push('Bài 2 - DISC: chưa chọn xu hướng làm việc');
+            firstMissingSection ??= 2;
         }
         if (!document.querySelector('input[name="disc[q2]"]:checked')) {
-            missingItems.push('Phần 1 - DISC Câu 2: chưa chọn đáp án');
-            firstMissingSection ??= 1;
+            missingItems.push('Bài 2 - DISC Câu 2: chưa chọn đáp án');
+            firstMissingSection ??= 2;
         }
-        if (!document.querySelector('input[name="mbti_energy"]:checked')) {
-            missingItems.push('Phần 1 - MBTI: chưa chọn Hướng nội (I) hoặc Hướng ngoại (E)');
-            firstMissingSection ??= 1;
-        }
-        if (!document.querySelector('input[name="mbti_decision"]:checked')) {
-            missingItems.push('Phần 1 - MBTI: chưa chọn Cảm xúc (F) hoặc Lý trí (T)');
-            firstMissingSection ??= 1;
-        }
+        document.querySelectorAll('#mbti-test fieldset').forEach(function(fieldset, index) {
+            if (!fieldset.querySelector('input[type="radio"]:checked')) {
+                missingItems.push(`Bài 3 - MBTI, câu ${index + 1}: chưa chọn đáp án`);
+                firstMissingSection ??= 3;
+            }
+        });
         const numerologyDob = document.querySelector('input[name="numerology_dob"]');
         if (numerologyDob && !numerologyDob.value) {
-            missingItems.push('Phần 1 - Nhân số học: chưa chọn ngày sinh');
-            firstMissingSection ??= 1;
+            missingItems.push('Bài 3 - Nhân số học: chưa chọn ngày sinh');
+            firstMissingSection ??= 3;
         }
 
         const wheelLesson = document.querySelector('textarea[name="wheel_lesson"]');
         if (wheelLesson && !wheelLesson.value.trim()) {
-            missingItems.push('Phần 2 - Bánh xe cuộc đời: chưa nhập bài học sâu sắc rút ra');
-            firstMissingSection ??= 2;
+            missingItems.push('Bài 4 - Bánh xe cuộc đời: chưa nhập bài học sâu sắc rút ra');
+            firstMissingSection ??= 4;
         }
 
         const p3Fields = [
@@ -1499,8 +1683,8 @@
         p3Fields.forEach(function([name, label]) {
             const field = document.querySelector(`textarea[name="${name}"]`);
             if (field && !field.value.trim()) {
-                missingItems.push(`Phần 3 - ${label}: chưa nhập nội dung`);
-                firstMissingSection ??= 3;
+                missingItems.push(`Bài 5 - ${label}: chưa nhập nội dung`);
+                firstMissingSection ??= 5;
             }
         });
 
@@ -1513,21 +1697,21 @@
         for (const key in quizGroups) {
             quizNumber++;
             if (!quizGroups[key]) {
-                missingItems.push(`Phần 4 - Câu trắc nghiệm AZ Media số ${quizNumber}: chưa chọn đáp án`);
-                firstMissingSection ??= 4;
+                missingItems.push(`Bài 6 - Câu trắc nghiệm AZ Media số ${quizNumber}: chưa chọn đáp án`);
+                firstMissingSection ??= 6;
             }
         }
 
         const selectedChannels = document.querySelectorAll('input[name="az_channels[]"]:checked');
         if (selectedChannels.length === 0) {
-            missingItems.push('Phần 4 - Kênh tìm hiểu AZ Media: chưa chọn ít nhất một kênh');
-            firstMissingSection ??= 4;
+            missingItems.push('Bài 6 - Kênh tìm hiểu AZ Media: chưa chọn ít nhất một kênh');
+            firstMissingSection ??= 6;
         }
 
         const impression = document.querySelector('textarea[name="az_impression"]');
         if (impression && impression.value.trim().length < 10) {
-            missingItems.push('Phần 4 - Cảm nhận và mong muốn thực tập: cần nhập ít nhất 10 ký tự');
-            firstMissingSection ??= 4;
+            missingItems.push('Bài 6 - Cảm nhận và mong muốn thực tập: cần nhập ít nhất 10 ký tự');
+            firstMissingSection ??= 6;
         }
 
         if (missingItems.length > 0) {
@@ -1538,7 +1722,7 @@
         }
 
         // Xác nhận nộp bài lần cuối
-        const isSure = confirm('Bạn đã sẵn sàng nộp bài Đánh Giá Năng Lực Toàn Diện AZHR?\n\nToàn bộ câu trả lời Phần 1, 2, 3, 4 sẽ được nộp và tự động chuyển đổi thành file PDF lưu trữ hồ sơ cho Ban Tuyển Dụng AZ Media.');
+        const isSure = confirm('Bạn đã sẵn sàng nộp bài Đánh Giá Năng Lực Toàn Diện AZHR?\n\nToàn bộ câu trả lời trong 6 bài sẽ được nộp và tự động chuyển đổi thành file PDF lưu trữ hồ sơ cho Ban Tuyển Dụng AZ Media.');
         if (!isSure) return;
 
         if (!(await saveDraftNow())) {

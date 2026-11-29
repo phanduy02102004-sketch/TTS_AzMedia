@@ -112,6 +112,9 @@
 
         <!-- Card Thông Tin Tiến Độ Của TTS (Nếu tìm thấy hồ sơ) -->
         @if($graduation)
+            @if($readOnly)
+                <p class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700">Bạn có thể xem hồ sơ chuẩn đầu ra đã lưu. Các thao tác cập nhật đã khóa.</p>
+            @endif
             <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200 space-y-6">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-6">
                     <div class="flex items-start gap-4">
@@ -317,6 +320,7 @@
 
                 <form action="{{ route('azmedia.graduation.appointment') }}" method="POST" class="space-y-4">
                     @csrf
+                    <fieldset class="space-y-4" {{ $readOnly ? 'disabled' : '' }}>
                     @if($graduation)
                         <input type="hidden" name="graduation_code" value="{{ $graduation->graduation_code }}">
                     @else
@@ -410,6 +414,7 @@
                     <button type="submit" class="w-full py-4 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-base shadow-lg transition active:scale-98">
                         <i class="fa-solid fa-calendar-check mr-2"></i> Xác Nhận Đặt Lịch Hẹn Đã Nộp Bài
                     </button>
+                    </fieldset>
                 </form>
             </div>
         </div>
@@ -439,6 +444,7 @@
 
                 <form action="{{ route('azmedia.graduation.referral') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                     @csrf
+                    <fieldset class="space-y-4" {{ $readOnly ? 'disabled' : '' }}>
                     @if($graduation)
                         <input type="hidden" name="graduation_code" value="{{ $graduation->graduation_code }}">
                     @else
@@ -539,6 +545,7 @@
                     <button type="submit" class="w-full py-4 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-base shadow-lg transition active:scale-98">
                         Đăng Ký
                     </button>
+                    </fieldset>
                 </form>
             </div>
         </div>
@@ -562,6 +569,7 @@
                 @else
                 <form action="{{ route('azmedia.graduation.update') }}" method="POST" class="space-y-8">
                     @csrf
+                    <fieldset class="space-y-8" {{ $readOnly ? 'disabled' : '' }}>
                     <input type="hidden" name="graduation_code" value="{{ $graduation->graduation_code }}">
 
                     <!-- MỤC 1: KHẢO SÁT -->
@@ -962,6 +970,7 @@
                             </button>
                         </div>
                     </div>
+                    </fieldset>
                 </form>
                 @endif
 
@@ -1012,7 +1021,7 @@
                                     </div>
                                 @endif
 
-                                @if($graduation->status !== 'approved')
+                                @if(!$readOnly && $graduation->status !== 'approved')
                                     <form action="{{ route('azmedia.graduation.exit-test', $graduation->graduation_code) }}" method="POST" class="space-y-4">
                                         @csrf
                                         @foreach($exitTestQuestions as $questionKey => $question)
@@ -1045,7 +1054,7 @@
                                     <p class="text-xs text-slate-500 mt-1">Bước ký chỉ mở khi checklist và bài test đã hoàn tất, tổng tiến độ đạt 100%.</p>
                                 </div>
 
-                                @if($graduation->isReadyForCompletionConfirmation() && $graduation->status !== 'approved')
+                                @if(!$readOnly && $graduation->isReadyForCompletionConfirmation() && $graduation->status !== 'approved')
                                     <form action="{{ route('azmedia.graduation.confirm-completion', $graduation->graduation_code) }}" method="POST" id="completion-signature-form" class="space-y-4">
                                         @csrf
                                         <div>

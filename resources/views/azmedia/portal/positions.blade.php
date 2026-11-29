@@ -1,383 +1,233 @@
 @extends('azmedia.portal.layout')
 
-@section('page_title', 'Quản Lý Vị Trí Tuyển Dụng Thực Tập Sinh')
+@section('page_title', 'Vị trí tuyển dụng thực tập sinh')
+
+@push('styles')
+<style>
+    .positions-workspace { container-type: inline-size; }
+    .positions-list { border-spacing: 0; }
+    .positions-list td, .positions-list th { overflow-wrap: anywhere; }
+    .positions-field-label { display: none; }
+    .positions-actions[popover] { inset: auto; right: 1rem; bottom: 1rem; margin: 0; }
+    .position-dialog::backdrop { background: rgb(15 23 42 / .56); }
+
+    @container (max-width: 810px) {
+        .positions-list, .positions-list tbody { display: block; }
+        .positions-list thead {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+        .positions-list tbody tr {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: .85rem 1rem;
+            padding: 1rem;
+        }
+        .positions-list tbody :is(th, td) { padding: 0; }
+        .positions-name, .positions-empty { grid-column: 1 / -1; }
+        .positions-field-label { display: block; margin-bottom: .25rem; }
+        .positions-list .positions-location { grid-column: 1 / -1; }
+    }
+</style>
+@endpush
 
 @section('portal_content')
-
-<div class="space-y-8">
-    <!-- Header Action -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+<section class="positions-workspace rounded-2xl border border-slate-200 bg-white" aria-labelledby="positions-list-title">
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-5 sm:px-6">
         <div>
-            <h3 class="font-extrabold text-lg text-slate-900">Danh Mục Vị Trí Tuyển Dụng TTS</h3>
-            <p class="text-xs text-slate-500">Quản lý Thêm, Sửa, Xóa vị trí, đóng/mở tuyển dụng và chỉ tiêu thực tập</p>
+            <h2 id="positions-list-title" class="text-xl font-extrabold tracking-tight text-slate-950">Danh sách vị trí</h2>
+            <p class="mt-1 text-sm text-slate-600">{{ $positions->count() }} vị trí{{ $search !== '' ? ' khớp tìm kiếm' : '' }}</p>
         </div>
-        <button type="button" onclick="document.getElementById('newPositionModal').classList.remove('hidden')"
-                class="px-5 py-2.5 rounded-xl font-bold text-white gradient-brand shadow hover:shadow-md transition text-xs sm:text-sm flex items-center gap-2">
-            <i class="fa-solid fa-plus"></i> Thêm vị trí mới
+        <button type="button" data-add-position class="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm vị trí
         </button>
     </div>
 
-    <!-- Positions List Table -->
-    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs text-slate-600">
-                <thead class="bg-slate-50 uppercase text-[10px] font-bold text-slate-400 tracking-wider">
-                    <tr>
-                        <th class="py-4 px-6">Tên vị trí</th>
-                        <th class="py-4 px-6">Phòng ban</th>
-                        <th class="py-4 px-6">Địa điểm</th>
-                        <th class="py-4 px-6">Chỉ tiêu</th>
-                        <th class="py-4 px-6">Đã nộp</th>
-                        <th class="py-4 px-6">Trợ cấp</th>
-                        <th class="py-4 px-6">Trạng thái</th>
-                        <th class="py-4 px-6 text-right">Thao tác</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 font-medium">
-                    @forelse($positions as $p)
-                        <tr class="hover:bg-slate-50/80 transition">
-                            <td class="py-4 px-6 font-bold text-slate-900">
-                                <a href="{{ route('azmedia.job.detail', $p->slug) }}" target="_blank" class="hover:text-brand-600 transition">
-                                    {{ $p->title }}
-                                </a>
-                                @if($p->is_featured)
-                                    <span class="ml-1 px-2 py-0.5 rounded text-[10px] font-black bg-rose-100 text-rose-700">Gấp</span>
-                                @endif
-                                <div class="text-[10px] text-slate-400 font-normal mt-0.5">
-                                    Phân loại: <strong class="uppercase text-slate-500">{{ $p->category }}</strong>
-                                </div>
-                            </td>
-                            <td class="py-4 px-6">{{ $p->department }}</td>
-                            <td class="py-4 px-6">{{ $p->location }}</td>
-                            <td class="py-4 px-6 font-bold">{{ $p->quantity }} TTS</td>
-                            <td class="py-4 px-6">
-                                <span class="px-2.5 py-1 rounded-full font-extrabold bg-blue-100 text-blue-800">
-                                    {{ $p->applications_count }} CV
-                                </span>
-                            </td>
-                            <td class="py-4 px-6 font-semibold text-brand-600">{{ $p->stipend }}</td>
-                            <td class="py-4 px-6">
-                                @if($p->status === 'open')
-                                    <span class="px-2.5 py-1 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800">Đang mở</span>
-                                @else
-                                    <span class="px-2.5 py-1 rounded-md text-[10px] font-bold bg-slate-200 text-slate-700">Đã đóng</span>
-                                @endif
-                            </td>
-                            <td class="py-4 px-6 text-right whitespace-nowrap">
-                                <div class="inline-flex items-center gap-1.5">
-                                    <!-- Nút Sửa -->
-                                    <button type="button" onclick='openEditModal(@json($p))'
-                                            class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold transition flex items-center gap-1"
-                                            title="Chỉnh sửa thông tin vị trí">
-                                        <i class="fa-solid fa-pen-to-square"></i> Sửa
-                                    </button>
-
-                                    <!-- Nút Đóng / Mở tuyển -->
-                                    <a href="{{ route('azmedia.portal.positions.toggle', $p->id) }}"
-                                       class="px-2.5 py-1.5 rounded-lg text-xs font-bold {{ $p->status === 'open' ? 'bg-amber-50 text-amber-800 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100' }} transition flex items-center gap-1"
-                                       title="{{ $p->status === 'open' ? 'Tạm đóng nhận hồ sơ' : 'Mở lại đợt tuyển' }}">
-                                        <i class="fa-solid {{ $p->status === 'open' ? 'fa-pause' : 'fa-play' }}"></i>
-                                        {{ $p->status === 'open' ? 'Đóng tuyển' : 'Mở lại' }}
-                                    </a>
-
-                                    <!-- Nút Xem tin trên web -->
-                                    <a href="{{ route('azmedia.job.detail', $p->slug) }}" target="_blank"
-                                       class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold transition flex items-center gap-1"
-                                       title="Xem trang hiển thị công khai">
-                                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Xem tin
-                                    </a>
-
-                                    <!-- Nút Xóa -->
-                                    <form action="{{ route('azmedia.portal.positions.delete', $p->id) }}" method="POST" class="inline"
-                                          onsubmit="return confirm('Bạn có chắc chắn muốn XÓA vị trí \'{{ addslashes($p->title) }}\'? Toàn bộ hồ sơ ứng tuyển liên quan sẽ bị xóa.');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit"
-                                                class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold transition flex items-center gap-1"
-                                                title="Xóa vị trí">
-                                            <i class="fa-solid fa-trash-can"></i> Xóa
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="8" class="text-center py-8 text-slate-400 italic">
-                                Chưa có vị trí tuyển dụng nào. Hãy nhấn "Thêm vị trí mới" để tạo.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-
-<!-- ==========================================
-     MODAL 1: THÊM VỊ TRÍ TUYỂN DỤNG MỚI
-     ========================================== -->
-<div id="newPositionModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-        <button type="button" onclick="document.getElementById('newPositionModal').classList.add('hidden')"
-                class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center">
-            <i class="fa-solid fa-xmark"></i>
-        </button>
-
-        <div class="flex items-center gap-3 mb-5 border-b border-slate-100 pb-3">
-            <span class="w-10 h-10 rounded-2xl bg-orange-100 text-brand-600 flex items-center justify-center text-lg font-bold">
-                <i class="fa-solid fa-plus"></i>
-            </span>
-            <div>
-                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Thêm Vị Trí Tuyển Dụng Mới</h3>
-                <p class="text-xs text-slate-500">Đăng tuyển vị trí thực tập sinh mới lên trang chủ AZHR</p>
+    <div class="flex flex-wrap items-center justify-between gap-3 border-y border-slate-200 bg-slate-50/70 px-4 py-3 sm:px-6">
+        <nav class="flex flex-wrap items-center gap-1" aria-label="Lọc trạng thái tuyển dụng">
+            @foreach(['' => 'Tất cả', 'open' => 'Đang mở', 'closed' => 'Đã đóng'] as $value => $label)
+                <a href="{{ route('azmedia.portal.positions', array_filter(['q' => $search, 'status' => $value], fn ($filter) => $filter !== '')) }}"
+                   @if($status === $value) aria-current="page" @endif
+                   class="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-700 {{ $status === $value ? 'bg-brand-100 text-brand-900' : 'text-slate-700 hover:bg-slate-200' }}">
+                    {{ $label }}
+                    <span class="text-xs tabular-nums">{{ $counts[$value] }}</span>
+                </a>
+            @endforeach
+        </nav>
+        <form method="GET" action="{{ route('azmedia.portal.positions') }}" role="search" class="flex w-full items-center gap-2 sm:w-auto">
+            @if($status !== '')<input type="hidden" name="status" value="{{ $status }}">@endif
+            <div class="relative min-w-0 flex-1">
+                <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-500" aria-hidden="true"></i>
+                <input type="search" name="q" maxlength="150" aria-label="Tìm vị trí tuyển dụng" value="{{ $search }}" placeholder="Tên vị trí, phòng ban, địa điểm"
+                       class="min-h-9 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-brand-700 focus:outline-none focus:ring-1 focus:ring-brand-700 sm:w-64">
             </div>
-        </div>
-
-        <form action="{{ route('azmedia.portal.positions.create') }}" method="POST" class="space-y-4 text-xs">
-            @csrf
-            <div>
-                <label class="block font-bold text-slate-700 mb-1">Tiêu đề vị trí: <span class="text-rose-500">*</span></label>
-                <input type="text" name="title" required placeholder="VD: Thực tập sinh Lập trình Web Fullstack (Laravel / Vue)"
-                       class="w-full rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-brand-500">
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Phòng ban: <span class="text-rose-500">*</span></label>
-                    <input type="text" name="department" required value="Công nghệ Thông tin"
-                           class="w-full rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-brand-500">
-                </div>
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Phân loại bài test & chuyên môn: <span class="text-rose-500">*</span></label>
-                    <select name="category" class="w-full rounded-xl border border-slate-300 py-2 px-3 bg-white focus:ring-2 focus:ring-brand-500">
-                        @include('azmedia.partials.specialty-options')
-                        <option value="general">Chung (General)</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Chỉ tiêu (số TTS): <span class="text-rose-500">*</span></label>
-                    <input type="number" name="quantity" min="1" max="50" value="3" required
-                           class="w-full rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-brand-500">
-                </div>
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Hình thức làm việc:</label>
-                    <select name="type" class="w-full rounded-xl border border-slate-300 py-2 px-3 bg-white focus:ring-2 focus:ring-brand-500">
-                        <option value="part_time" selected>Bán thời gian (Part-time)</option>
-                        <option value="full_time">Toàn thời gian (Full-time)</option>
-                        <option value="flexible">Linh hoạt theo lịch học</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Hạn nộp hồ sơ:</label>
-                    <input type="date" name="deadline" value="{{ now()->addMonths(2)->format('Y-m-d') }}"
-                           class="w-full rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-brand-500">
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Địa điểm làm việc: <span class="text-rose-500">*</span></label>
-                    <input type="text" name="location" value="84 Nguyễn Hữu Dật, Hải Châu, Đà Nẵng" required
-                           class="w-full rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-brand-500">
-                </div>
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Trợ cấp / Phụ cấp: <span class="text-rose-500">*</span></label>
-                    <input type="text" name="stipend" value="3.500.000đ - 5.500.000đ / tháng + Thưởng dự án" required
-                           class="w-full rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-brand-500">
-                </div>
-            </div>
-
-            <div>
-                <label class="block font-bold text-slate-700 mb-1">Mô tả công việc (JD): <span class="text-rose-500">*</span></label>
-                <textarea name="description" rows="3" required placeholder="Tham gia phát triển hệ thống phần mềm, xây dựng website, làm việc nhóm theo mô hình Agile/Scrum..."
-                          class="w-full rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-brand-500"></textarea>
-            </div>
-
-            <div>
-                <label class="block font-bold text-slate-700 mb-1">Yêu cầu đầu vào:</label>
-                <textarea name="requirements" rows="2" placeholder="Nắm vững kiến thức nền tảng, có tinh thần ham học hỏi, trách nhiệm cao, ưu tiên sinh viên năm 3, 4..."
-                          class="w-full rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-brand-500"></textarea>
-            </div>
-
-            <div>
-                <label class="block font-bold text-slate-700 mb-1">Quyền lợi thực tập:</label>
-                <textarea name="benefits" rows="2" placeholder="Được đào tạo 1-1 bởi Mentor, hỗ trợ dấu mộc tròn báo cáo thực tập, phụ cấp hàng tháng và cơ hội nhận offer chính thức..."
-                          class="w-full rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-brand-500"></textarea>
-            </div>
-
-            <div class="flex items-center gap-2 pt-1">
-                <input type="checkbox" name="is_featured" id="is_featured_new" value="1" class="rounded text-brand-600 focus:ring-brand-500">
-                <label for="is_featured_new" class="text-xs text-slate-700 font-semibold cursor-pointer">
-                    Đánh dấu vị trí <strong>Gấp / Ưu tiên tuyển gấp</strong> (Hiển thị nhãn nổi bật)
-                </label>
-            </div>
-
-            <button type="submit" class="w-full py-3 rounded-xl font-bold text-white gradient-brand shadow hover:shadow-md transition text-xs flex items-center justify-center gap-2">
-                <i class="fa-solid fa-floppy-disk"></i> Lưu và Đăng Tuyển Vị Trí
-            </button>
+            <button class="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:bg-slate-100">Tìm</button>
         </form>
     </div>
-</div>
 
-<!-- ==========================================
-     MODAL 2: CHỈNH SỬA VỊ TRÍ TUYỂN DỤNG
-     ========================================== -->
-<div id="editPositionModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-        <button type="button" onclick="document.getElementById('editPositionModal').classList.add('hidden')"
-                class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center">
-            <i class="fa-solid fa-xmark"></i>
-        </button>
+    <table role="table" class="positions-list w-full table-fixed text-left text-sm">
+        <thead role="rowgroup" class="text-xs text-slate-600">
+            <tr role="row" class="bg-white">
+                <th role="columnheader" scope="col" class="w-[31%] border-b border-slate-200 py-3 pl-6 pr-3">Vị trí</th>
+                <th role="columnheader" scope="col" class="w-[23%] border-b border-slate-200 px-3 py-3">Nơi làm việc</th>
+                <th role="columnheader" scope="col" class="w-[17%] border-b border-slate-200 px-3 py-3">Trợ cấp</th>
+                <th role="columnheader" scope="col" class="w-[13%] border-b border-slate-200 px-3 py-3">Hồ sơ / Chỉ tiêu</th>
+                <th role="columnheader" scope="col" class="border-b border-slate-200 px-3 py-3">
+                    <div class="flex items-center justify-between gap-2 pr-3">
+                        <span>Trạng thái</span><span class="sr-only">và thao tác</span>
+                    </div>
+                </th>
+            </tr>
+        </thead>
+        <tbody role="rowgroup" class="divide-y divide-slate-200">
+            @forelse($positions as $position)
+                <tr role="row" class="hover:bg-slate-50/70">
+                    <th role="rowheader" scope="row" class="positions-name py-4 pl-6 pr-3 align-top">
+                        <a href="{{ route('azmedia.job.detail', $position->slug) }}" target="_blank" rel="noopener"
+                           class="block text-sm font-bold leading-snug text-slate-950 hover:text-brand-800 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-700">
+                            {{ $position->title }}
+                        </a>
+                        <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                            @if($position->category)
+                                <span class="text-xs font-semibold uppercase tracking-wide text-slate-600">{{ $position->category }}</span>
+                            @endif
+                            @if($position->is_featured)
+                                <span class="rounded bg-rose-100 px-1.5 py-0.5 text-xs font-semibold text-rose-900">Tuyển gấp</span>
+                            @endif
+                        </div>
+                    </th>
+                    <td role="cell" class="positions-location px-3 py-4 align-top">
+                        <span class="positions-field-label text-xs font-medium text-slate-600">Nơi làm việc</span>
+                        <span class="block font-semibold text-slate-800">{{ $position->department }}</span>
+                        <span class="mt-1 block text-xs leading-relaxed text-slate-600">{{ $position->location ?: 'Chưa cập nhật địa điểm' }}</span>
+                    </td>
+                    <td role="cell" class="px-3 py-4 align-top">
+                        <span class="positions-field-label text-xs font-medium text-slate-600">Trợ cấp</span>
+                        <span class="text-sm font-medium leading-snug text-slate-700">{{ $position->stipend ?: '—' }}</span>
+                    </td>
+                    <td role="cell" class="px-3 py-4 align-top">
+                        <span class="positions-field-label text-xs font-medium text-slate-600">Hồ sơ / Chỉ tiêu</span>
+                        <span class="whitespace-nowrap tabular-nums" aria-label="{{ $position->applications_count }} hồ sơ, chỉ tiêu {{ $position->quantity }}">
+                            <strong class="font-extrabold text-slate-950">{{ $position->applications_count }}</strong>
+                            <span class="px-0.5 text-slate-500">/</span><span class="text-slate-700">{{ $position->quantity }}</span>
+                        </span>
+                    </td>
+                    <td role="cell" class="py-3 pl-3 pr-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="inline-flex w-max items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold {{ $position->status === 'open' ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-700' }}">
+                                <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full {{ $position->status === 'open' ? 'bg-emerald-700' : 'bg-slate-500' }}"></span>
+                                {{ $position->status === 'open' ? 'Đang mở' : 'Đã đóng' }}
+                            </span>
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" data-position='@json($position)' data-update-url="{{ route('azmedia.portal.positions.update', $position->id) }}"
+                                        aria-label="Sửa {{ $position->title }}" class="min-h-9 rounded px-2 text-sm font-semibold text-brand-800 hover:bg-brand-50 hover:underline">Sửa</button>
+                                <button type="button" popovertarget="position-actions-{{ $position->id }}"
+                                        aria-label="Thao tác khác cho {{ $position->title }}" class="inline-grid min-h-9 min-w-9 place-items-center rounded-lg text-slate-700 hover:bg-slate-100">
+                                    <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
+                                </button>
+                                <div id="position-actions-{{ $position->id }}" popover class="positions-actions w-48 space-y-0.5 rounded-xl border border-slate-200 bg-white p-1.5 text-sm text-slate-800 shadow-lg">
+                                    <a href="{{ route('azmedia.job.detail', $position->slug) }}" target="_blank" rel="noopener" class="block rounded-md px-3 py-2 hover:bg-slate-100">
+                                        <i class="fa-solid fa-arrow-up-right-from-square mr-1.5 w-4 text-center" aria-hidden="true"></i> Xem tin
+                                    </a>
+                                    <a href="{{ route('azmedia.portal.positions.toggle', $position->id) }}" class="block rounded-md px-3 py-2 hover:bg-slate-100">
+                                        <i class="fa-solid {{ $position->status === 'open' ? 'fa-pause' : 'fa-play' }} mr-1.5 w-4 text-center" aria-hidden="true"></i>
+                                        {{ $position->status === 'open' ? 'Đóng tuyển' : 'Mở lại tuyển' }}
+                                    </a>
+                                    @if(!$position->applications_count)
+                                        <form method="POST" action="{{ route('azmedia.portal.positions.delete', $position->id) }}" data-delete-position="{{ $position->title }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="block w-full rounded-md px-3 py-2 text-left font-semibold text-rose-800 hover:bg-rose-50">
+                                                <i class="fa-solid fa-trash-can mr-1.5 w-4 text-center" aria-hidden="true"></i> Xóa vị trí
+                                            </button>
+                                        </form>
+                                    @else
+                                        <p class="border-t border-slate-100 px-3 py-2 text-xs leading-relaxed text-slate-600">Vị trí đã có hồ sơ. Có thể đóng tuyển để giữ lịch sử.</p>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            @empty
+                <tr role="row">
+                    <td role="cell" colspan="5" class="positions-empty px-6 py-12 text-center">
+                        <p class="font-bold text-slate-900">{{ $search !== '' || $status !== '' ? 'Không tìm thấy vị trí phù hợp' : 'Chưa có vị trí tuyển dụng' }}</p>
+                        @if($search !== '' || $status !== '')
+                            <a href="{{ route('azmedia.portal.positions') }}" class="mt-2 inline-block font-semibold text-brand-800 underline underline-offset-2">Xóa bộ lọc</a>
+                        @endif
+                    </td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+</section>
 
-        <div class="flex items-center gap-3 mb-5 border-b border-slate-100 pb-3">
-            <span class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg font-bold">
-                <i class="fa-solid fa-pen-to-square"></i>
-            </span>
-            <div>
-                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Chỉnh Sửa Vị Trí Tuyển Dụng</h3>
-                <p class="text-xs text-slate-500" id="edit_modal_subtitle">Cập nhật thông tin chi tiết và điều kiện tuyển</p>
-            </div>
-        </div>
-
-        <form id="editPositionForm" action="" method="POST" class="space-y-4 text-xs">
-            @csrf
-            <div>
-                <label class="block font-bold text-slate-700 mb-1">Tiêu đề vị trí: <span class="text-rose-500">*</span></label>
-                <input type="text" name="title" id="edit_title" required
-                       class="w-full rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-brand-500">
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Phòng ban: <span class="text-rose-500">*</span></label>
-                    <input type="text" name="department" id="edit_department" required
-                           class="w-full rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-brand-500">
-                </div>
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Phân loại chuyên môn: <span class="text-rose-500">*</span></label>
-                    <select name="category" id="edit_category" class="w-full rounded-xl border border-slate-300 py-2 px-3 bg-white focus:ring-2 focus:ring-brand-500">
-                        @include('azmedia.partials.specialty-options')
-                        <option value="general">Chung (General)</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Chỉ tiêu (số TTS): <span class="text-rose-500">*</span></label>
-                    <input type="number" name="quantity" id="edit_quantity" min="1" max="50" required
-                           class="w-full rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-brand-500">
-                </div>
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Hình thức làm việc:</label>
-                    <select name="type" id="edit_type" class="w-full rounded-xl border border-slate-300 py-2 px-3 bg-white focus:ring-2 focus:ring-brand-500">
-                        <option value="part_time">Bán thời gian (Part-time)</option>
-                        <option value="full_time">Toàn thời gian (Full-time)</option>
-                        <option value="flexible">Linh hoạt theo lịch học</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Trạng thái:</label>
-                    <select name="status" id="edit_status" class="w-full rounded-xl border border-slate-300 py-2 px-3 bg-white focus:ring-2 focus:ring-brand-500">
-                        <option value="open">Đang mở tuyển (Open)</option>
-                        <option value="closed">Đã đóng tuyển (Closed)</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Địa điểm làm việc: <span class="text-rose-500">*</span></label>
-                    <input type="text" name="location" id="edit_location" required
-                           class="w-full rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-brand-500">
-                </div>
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Trợ cấp / Phụ cấp: <span class="text-rose-500">*</span></label>
-                    <input type="text" name="stipend" id="edit_stipend" required
-                           class="w-full rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-brand-500">
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Hạn nộp hồ sơ:</label>
-                    <input type="date" name="deadline" id="edit_deadline"
-                           class="w-full rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-brand-500">
-                </div>
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">Yêu cầu kinh nghiệm:</label>
-                    <input type="text" name="experience_required" id="edit_experience_required"
-                           class="w-full rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-brand-500">
-                </div>
-            </div>
-
-            <div>
-                <label class="block font-bold text-slate-700 mb-1">Mô tả công việc (JD): <span class="text-rose-500">*</span></label>
-                <textarea name="description" id="edit_description" rows="3" required
-                          class="w-full rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-brand-500"></textarea>
-            </div>
-
-            <div>
-                <label class="block font-bold text-slate-700 mb-1">Yêu cầu đầu vào:</label>
-                <textarea name="requirements" id="edit_requirements" rows="2"
-                          class="w-full rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-brand-500"></textarea>
-            </div>
-
-            <div>
-                <label class="block font-bold text-slate-700 mb-1">Quyền lợi thực tập:</label>
-                <textarea name="benefits" id="edit_benefits" rows="2"
-                          class="w-full rounded-xl border border-slate-300 p-2.5 focus:ring-2 focus:ring-brand-500"></textarea>
-            </div>
-
-            <div class="flex items-center gap-2 pt-1">
-                <input type="checkbox" name="is_featured" id="edit_is_featured" value="1" class="rounded text-brand-600 focus:ring-brand-500">
-                <label for="edit_is_featured" class="text-xs text-slate-700 font-semibold cursor-pointer">
-                    Đánh dấu vị trí <strong>Gấp / Ưu tiên tuyển gấp</strong> (Hiển thị nhãn nổi bật)
-                </label>
-            </div>
-
-            <div class="flex gap-3 pt-2">
-                <button type="button" onclick="document.getElementById('editPositionModal').classList.add('hidden')"
-                        class="w-1/3 py-2.5 rounded-xl font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition text-xs">
-                    Hủy bỏ
-                </button>
-                <button type="submit" class="w-2/3 py-2.5 rounded-xl font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow hover:shadow-md transition text-xs flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-floppy-disk"></i> Cập Nhật Vị Trí
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
-
+@include('azmedia.portal.position_form', ['editing' => false])
+@include('azmedia.portal.position_form', ['editing' => true])
 @endsection
 
 @push('scripts')
 <script>
-    function openEditModal(pos) {
-        const form = document.getElementById('editPositionForm');
-        form.action = `/portal/positions/${pos.id}/update`;
+    (() => {
+        const addDialog = document.getElementById('add-position');
+        const editDialog = document.getElementById('edit-position');
+        const editForm = editDialog.querySelector('form');
 
-        document.getElementById('edit_modal_subtitle').textContent = `ID: #${pos.id} — ${pos.title}`;
-        document.getElementById('edit_title').value = pos.title || '';
-        document.getElementById('edit_department').value = pos.department || '';
-        document.getElementById('edit_category').value = pos.category || 'general';
-        document.getElementById('edit_quantity').value = pos.quantity || 3;
-        document.getElementById('edit_type').value = pos.type || 'part_time';
-        document.getElementById('edit_status').value = pos.status || 'open';
-        document.getElementById('edit_location').value = pos.location || '';
-        document.getElementById('edit_stipend').value = pos.stipend || '';
-        document.getElementById('edit_experience_required').value = pos.experience_required || '';
-        document.getElementById('edit_deadline').value = pos.deadline ? pos.deadline.substring(0, 10) : '';
-        document.getElementById('edit_description').value = pos.description || '';
-        document.getElementById('edit_requirements').value = pos.requirements || '';
-        document.getElementById('edit_benefits').value = pos.benefits || '';
-        document.getElementById('edit_is_featured').checked = !!pos.is_featured;
+        document.querySelector('[data-add-position]').addEventListener('click', () => addDialog.showModal());
+        document.querySelectorAll('[data-close-position]').forEach((button) => {
+            button.addEventListener('click', () => button.closest('dialog').close());
+        });
+        document.querySelectorAll('[data-position]').forEach((button) => {
+            button.addEventListener('click', () => {
+                const position = JSON.parse(button.dataset.position);
+                editForm.action = button.dataset.updateUrl;
+                for (const field of editForm.querySelectorAll('[data-position-field]')) {
+                    const value = position[field.name] ?? '';
+                    if (field.type === 'checkbox') {
+                        field.checked = Number(value) === 1;
+                    } else {
+                        if (field.tagName === 'SELECT') {
+                            field.querySelector('[data-extra-option]')?.remove();
+                            if (value && ![...field.options].some((option) => option.value === value)) {
+                                const option = new Option(value, value);
+                                option.dataset.extraOption = '';
+                                field.add(option);
+                            }
+                        }
+                        field.value = field.type === 'date' ? String(value).slice(0, 10) : value;
+                    }
+                }
+                editDialog.showModal();
+            });
+        });
 
-        document.getElementById('editPositionModal').classList.remove('hidden');
-    }
+        document.querySelectorAll('[popovertarget]').forEach((button) => {
+            const popover = document.getElementById(button.getAttribute('popovertarget'));
+            if (!popover) return;
+            popover.addEventListener('toggle', (event) => {
+                if (event.newState !== 'open') return;
+                const rect = button.getBoundingClientRect();
+                const gap = 6;
+                const edge = 12;
+                const above = rect.bottom + gap + popover.offsetHeight > window.innerHeight - edge;
+                popover.style.left = Math.max(edge, rect.right - popover.offsetWidth) + 'px';
+                popover.style.top = Math.max(edge, above ? rect.top - gap - popover.offsetHeight : rect.bottom + gap) + 'px';
+                popover.style.bottom = 'auto';
+                popover.style.right = 'auto';
+            });
+            document.querySelector('main').addEventListener('scroll', () => {
+                if (popover.matches(':popover-open')) popover.hidePopover();
+            }, { passive: true });
+        });
+        document.querySelectorAll('[data-delete-position]').forEach((form) => {
+            form.addEventListener('submit', (event) => {
+                if (!window.confirm('Xóa vị trí “' + form.dataset.deletePosition + '”?')) event.preventDefault();
+            });
+        });
+    })();
 </script>
 @endpush

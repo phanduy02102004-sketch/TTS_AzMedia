@@ -37,11 +37,13 @@
 
                 <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full md:w-auto">
                     <div class="bg-slate-800/80 px-4 py-2.5 rounded-2xl border border-slate-700 text-right">
-                        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Trạng thái tiếp nhận:</div>
-                        <div class="text-xs font-extrabold text-emerald-400 mt-0.5 flex items-center gap-1.5 justify-end">
-                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                            {{ ($application && $application->status === 'offered') ? 'Đã Nhận Thực Tập' : 'Đang Thực Tập' }}
+                        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Trạng thái thực tập</div>
+                        <div class="text-xs font-extrabold text-white mt-0.5">
+                            {{ $application ? $application->internship_status_label : ($graduation ? (optional($graduation)->status === 'approved' ? 'Đã hoàn thành' : 'Đang thực tập') : 'Chờ ứng tuyển') }}
                         </div>
+                        @unless($application || $graduation)
+                            <p class="mt-1 text-xs text-slate-300">Chưa có đơn ứng tuyển</p>
+                        @endunless
                     </div>
 
                     <a href="{{ route('azmedia.intern.profile') }}"
@@ -56,6 +58,19 @@
                 </div>
             </div>
         </div>
+
+        @if($applications->count() > 1)
+            <form method="GET" class="flex flex-wrap items-center gap-3">
+                <label for="selected-application" class="font-bold">Hồ sơ thực tập</label>
+                <select id="selected-application" class="rounded-lg border p-2" name="application">
+                    @foreach($applications as $item)
+                        <option value="{{ $item->id }}" {{ $application->id === $item->id ? 'selected' : '' }}>{{ $item->application_code }} · {{ optional($item->position)->title }}</option>
+                    @endforeach
+                </select>
+                <button class="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">Xem hồ sơ</button>
+            </form>
+        @endif
+        @include('azmedia.intern.attendance')
 
         <!-- Lưới 2 Cột: Chuẩn Đầu Vào & Chuẩn Đầu Ra -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -110,7 +125,7 @@
                 </div>
 
                 <div class="pt-4 border-t border-slate-100">
-                    @if($application)
+                    @if($application && $application->testEligible())
                         @if($testResult && $testResult->completed_at)
                             <a href="{{ route('azmedia.candidate.test.pdf', $application->application_code) }}" target="_blank"
                                class="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs shadow transition flex items-center justify-center gap-2">
@@ -123,7 +138,7 @@
                             </a>
                         @endif
                     @else
-                        <p class="text-xs text-slate-400 italic text-center">Chưa có mã hồ sơ ứng tuyển liên kết để làm bài test.</p>
+                        <p class="text-xs text-slate-600 text-center">Bài test hiện đang khóa cho hồ sơ này.</p>
                     @endif
                 </div>
             </div>
@@ -195,10 +210,14 @@
                 </div>
 
                 <div class="pt-4 border-t border-slate-100">
-                    <a href="{{ route('azmedia.graduation.index') }}"
-                       class="w-full py-3.5 rounded-2xl gradient-brand hover:opacity-95 text-white font-extrabold text-xs shadow-lg transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Mở Cổng Chuẩn Đầu Ra & AZ SUPPORT
-                    </a>
+                    @if($graduationAvailable)
+                        <a href="{{ route('azmedia.graduation.index') }}"
+                           class="w-full py-3.5 rounded-2xl gradient-brand hover:opacity-95 text-white font-extrabold text-xs shadow-lg transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i> Mở Cổng Chuẩn Đầu Ra & AZ SUPPORT
+                        </a>
+                    @else
+                        <p class="text-xs text-slate-600 text-center">Chuẩn đầu ra hiện đang khóa cho hồ sơ này.</p>
+                    @endif
                 </div>
             </div>
 

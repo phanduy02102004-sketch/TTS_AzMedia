@@ -304,10 +304,10 @@
     </table>
 
     <!-- ==================== PHẦN 1 ==================== -->
-    <div class="section-header">PHẦN 1. NĂNG LỰC & PHONG CÁCH LÀM VIỆC (NLP · DISC · MBTI)</div>
+    <div class="section-header">BÀI 1. NLP · PHONG CÁCH TIẾP NHẬN THÔNG TIN</div>
 
     <!-- 1.1 NLP -->
-    <div class="subsection-header">1.1 Mô hình NLP (Phong cách tiếp nhận thông tin V-A-K-Ad)</div>
+    <div class="subsection-header">Mô hình NLP (V-A-K-Ad)</div>
     @if($nlp)
         <table class="data-table">
             <thead>
@@ -391,7 +391,7 @@
             'precision' => 'Chuẩn mực chất lượng, tài liệu rõ ràng, hạn chế tối đa sai sót.',
         ];
     @endphp
-    <div class="subsection-header">1.2 Phong cách làm việc · DISC</div>
+    <div class="section-header">BÀI 2. DISC · PHONG CÁCH LÀM VIỆC</div>
     @if($disc)
         <div class="answer-box">
             <strong>Nhóm nổi trội:</strong> <span class="badge badge-orange">{{ $disc['title'] ?? $disc['group'] ?? 'Chưa có dữ liệu' }}</span>
@@ -437,7 +437,7 @@
             'T' => 'T – Lý trí (Thinking): Đưa ra quyết định thuần túy dựa trên quy chuẩn logic, tính khách quan tuyệt đối và phân tích số liệu không thiên vị.',
         ];
     @endphp
-    <div class="subsection-header">1.3 Xu hướng tính cách · MBTI</div>
+    <div class="section-header">BÀI 3. MBTI · XU HƯỚNG TÍNH CÁCH</div>
     @if($mbti)
         <div class="answer-box">
             <strong>Đặc tính MBTI:</strong> <span class="badge badge-orange">{{ $mbti['title'] ?? $mbti['code'] ?? 'Chưa có dữ liệu' }}</span>
@@ -469,7 +469,7 @@
 
     <!-- 1.4 Thần số học -->
     @if($numerology)
-        <div class="subsection-header" style="margin-top: 6px;">1.4 Con số đường đời (Nhân số học ứng dụng)</div>
+        <div class="subsection-header" style="margin-top: 6px;">Tham khảo con số đường đời (Nhân số học)</div>
         <div class="answer-box">
             <strong>{{ $numerology['title'] ?? 'Con số đường đời' }}</strong> (Ngày sinh: {{ $numerology['dob'] ?? $application->candidate->birth_date ?? 'Chưa cung cấp' }}):
             @if(!empty($numerology['summary']))
@@ -480,7 +480,7 @@
 
     <!-- ==================== PHẦN 2 ==================== -->
     <div style="page-break-inside: avoid;">
-        <div class="section-header" style="margin-top: 14px;">PHẦN 2. BÁNH XE CUỘC ĐỜI (8 KHÍA CẠNH)</div>
+        <div class="section-header" style="margin-top: 14px;">BÀI 4. BÁNH XE CUỘC ĐỜI (8 KHÍA CẠNH)</div>
     @if($wheel && !empty($wheel['dimensions']))
         @php
             $wheelChartLabels = [
@@ -592,7 +592,7 @@
     @endif
 
     <!-- ==================== PHẦN 3 ==================== -->
-    <div class="section-header">PHẦN 3. HOÀI BÃO, ĐỘNG CƠ & TỰ NHẬN THỨC BẢN THÂN</div>
+    <div class="section-header">BÀI 5. HOÀI BÃO, ĐỘNG CƠ & TỰ NHẬN THỨC BẢN THÂN</div>
     @if($survey)
         <div class="answer-box">
             <strong>1. Mục tiêu ngắn hạn (1 - 2 năm tới):</strong>
@@ -627,7 +627,7 @@
     @endif
 
     <!-- ==================== PHẦN 4 ==================== -->
-    <div class="section-header" style="margin-top: 14px; page-break-before: always;">PHẦN 4. KIẾN THỨC & MỨC ĐỘ TÌM HIỂU VỀ AZ MEDIA</div>
+    <div class="section-header" style="margin-top: 14px; page-break-before: always;">BÀI 6. KIẾN THỨC & MỨC ĐỘ TÌM HIỂU VỀ AZ MEDIA</div>
 
     <!-- 4.1 Trắc nghiệm văn hóa -->
     <div class="subsection-header">4.1 Kết quả trắc nghiệm hiểu biết về AZ Media

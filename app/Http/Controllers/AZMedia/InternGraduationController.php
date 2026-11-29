@@ -4,6 +4,7 @@ namespace App\Http\Controllers\AZMedia;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 use App\Models\InternGraduation;
@@ -13,6 +14,13 @@ use Carbon\Carbon;
 
 class InternGraduationController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware(function ($request, $next) {
+            return DB::transaction(fn () => $next($request));
+        })->only(['bookAppointment', 'submitReferral', 'updateChecklist', 'submitExitTest', 'confirmCompletion']);
+    }
+
     /**
      * Dữ liệu cấu hình các kênh và liên kết chuẩn đầu ra của AZ Media
      */
@@ -105,33 +113,33 @@ class InternGraduationController extends Controller
         $application = null;
         $keyword = trim($request->get('code') ?? $request->get('keyword') ?? '');
 
-        if ($candidate) {
-            $application = $candidate->applications()->latest()->first();
-            $graduation = $candidate->graduations()->latest()->first();
-
-            // Nếu đã đăng nhập nhưng chưa có bản ghi Chuẩn đầu ra -> Tự khởi tạo ngay
-            if (!$graduation) {
-                $code = 'CDR-2026-' . str_pad($candidate->id, 4, '0', STR_PAD_LEFT);
-                $graduation = InternGraduation::create([
-                    'graduation_code' => $code,
+        abort_unless($candidate, 403);
+        $selected = session('intern_user.application_id');
+        $application = $candidate->applications->firstWhere('id', $selected) ?? $candidate->applications->sortByDesc('id')->first();
+        $graduation = $application ? $application->graduation : $candidate->graduations()->whereNull('application_id')->latest()->first();
+        abort_unless($application ? $application->allowsInternFeature(Application::GRADUATION) : $graduation, 403);
+        $readOnly = $application && !$application->allowsInternFeature(Application::GRADUATION, true);
+        if (!$graduation) {
+            abort_if($readOnly, 403);
+            $graduation = DB::transaction(function () use ($application, $candidate) {
+                $application = Application::lockForUpdate()->findOrFail($application->id);
+                abort_unless($application->allowsInternFeature(Application::GRADUATION, true), 403);
+                return $application->graduation()->firstOrCreate([], [
+                    'graduation_code' => 'CDR-' . now()->year . '-' . Str::upper(Str::random(10)),
                     'candidate_id' => $candidate->id,
-                    'application_id' => $application ? $application->id : null,
                     'student_name' => $candidate->name,
-                    'student_code' => 'TTS-' . $candidate->id,
+                    'student_code' => $candidate->student_code ?: 'TTS-' . $candidate->id,
                     'email' => $candidate->email,
                     'phone' => $candidate->phone,
                     'school' => $candidate->university,
                     'major' => $candidate->major,
-                    'intern_position' => ($application && $application->position) ? $application->position->title : 'Thực tập sinh',
+                    'intern_position' => optional($application->position)->title,
                     'status' => 'in_progress',
                 ]);
-            }
+            });
         }
 
-        // Lấy danh sách hồ sơ gần đây để sinh viên tham khảo nếu cần
-        $recentGraduations = InternGraduation::latest()->take(5)->get();
-
-        return view('azmedia.graduation.index', compact('config', 'keyword', 'graduation', 'application', 'recentGraduations', 'candidate', 'exitTestQuestions'));
+        return view('azmedia.graduation.index', compact('config', 'keyword', 'graduation', 'application', 'candidate', 'exitTestQuestions', 'readOnly'));
     }
 
     /**
@@ -153,39 +161,7 @@ class InternGraduationController extends Controller
      */
     public function register(Request $request)
     {
-        $request->validate([
-            'student_name' => 'required|string|max:150',
-            'student_code' => 'required|string|max:50',
-            'email' => 'required|email|max:150',
-            'phone' => 'required|string|max:20',
-            'school' => 'required|string|max:150',
-            'major' => 'nullable|string|max:150',
-            'intern_position' => 'nullable|string|max:150',
-        ], [
-            'student_name.required' => 'Vui lòng nhập Họ và tên thực tập sinh.',
-            'student_code.required' => 'Vui lòng nhập Mã số sinh viên.',
-            'email.required' => 'Vui lòng nhập địa chỉ Email.',
-            'phone.required' => 'Vui lòng nhập số điện thoại.',
-            'school.required' => 'Vui lòng chọn hoặc nhập tên Trường Đại học / Cao đẳng.',
-        ]);
-
-        $nextId = (InternGraduation::max('id') ?? 0) + 1;
-        $code = 'CDR-2026-' . str_pad($nextId, 4, '0', STR_PAD_LEFT);
-
-        $graduation = InternGraduation::create([
-            'graduation_code' => $code,
-            'student_name' => trim($request->student_name),
-            'student_code' => trim($request->student_code),
-            'email' => trim($request->email),
-            'phone' => trim($request->phone),
-            'school' => trim($request->school),
-            'major' => trim($request->major ?? 'Công nghệ thông tin / Marketing'),
-            'intern_position' => trim($request->intern_position ?? 'Thực tập sinh'),
-            'status' => 'in_progress',
-        ]);
-
-        return redirect()->route('azmedia.graduation.index', ['code' => $graduation->graduation_code])
-            ->with('success', "Đã tạo hồ sơ theo dõi Chuẩn Đầu Ra thành công! Mã chuẩn đầu ra của bạn là: {$graduation->graduation_code}");
+        return redirect()->route('azmedia.graduation.index');
     }
 
     /**
@@ -458,9 +434,18 @@ class InternGraduationController extends Controller
         $intern = Session::get('intern_user', []);
         abort_unless(!empty($intern['id']), 403, 'Tài khoản TTS không hợp lệ.');
 
-        return InternGraduation::where('graduation_code', $code)
+        $graduation = InternGraduation::where('graduation_code', $code)
             ->where('candidate_id', (int) $intern['id'])
             ->firstOrFail();
+
+        if ($graduation->application_id) {
+            $application = $graduation->application()->where('candidate_id', $intern['id'])->lockForUpdate()->firstOrFail();
+            abort_unless($application->allowsInternFeature(Application::GRADUATION, true), 403);
+        } else {
+            abort_if(Application::where('candidate_id', $intern['id'])->exists(), 403);
+        }
+
+        return $graduation->newQuery()->lockForUpdate()->findOrFail($graduation->id);
     }
 
     private function getExitTestQuestionBank()
@@ -616,6 +601,10 @@ class InternGraduationController extends Controller
         ]);
 
         $graduation = InternGraduation::findOrFail($id);
+        if ($graduation->application_id) {
+            Application::lockForUpdate()->findOrFail($graduation->application_id);
+        }
+        $graduation = InternGraduation::lockForUpdate()->findOrFail($id);
         if (in_array($request->status, ['pending_review', 'approved'], true) && $graduation->progress_percent !== 100) {
             return back()->with('error', 'Chỉ chuyển sang chờ duyệt hoặc đạt chuẩn khi hồ sơ đã đủ 100%, gồm bài test và chữ ký xác nhận.');
         }

@@ -16,7 +16,7 @@ class InternGraduationCompletionTest extends TestCase
     {
         $candidate = $this->createCandidate();
         $graduation = $this->createGraduation($candidate);
-        $session = ['intern_user' => ['id' => $candidate->id, 'name' => $candidate->name]];
+        $session = ['intern_authenticated_id' => $candidate->id, 'intern_user' => ['id' => $candidate->id, 'name' => $candidate->name]];
         $url = route('azmedia.graduation.exit-test', $graduation->graduation_code);
 
         $this->withSession($session)->post($url, [
@@ -62,13 +62,13 @@ class InternGraduationCompletionTest extends TestCase
         $url = route('azmedia.graduation.confirm-completion', $graduation->graduation_code);
         $signature = 'data:image/png;base64,' . base64_encode("\x89PNG\r\n\x1a\n");
 
-        $this->withSession(['intern_user' => ['id' => $otherCandidate->id]])
+        $this->withSession(['intern_authenticated_id' => $otherCandidate->id, 'intern_user' => ['id' => $otherCandidate->id]])
             ->post($url, [
                 'completion_signature' => $signature,
                 'completion_acknowledged' => '1',
             ])->assertNotFound();
 
-        $this->withSession(['intern_user' => ['id' => $candidate->id]])
+        $this->withSession(['intern_authenticated_id' => $candidate->id, 'intern_user' => ['id' => $candidate->id]])
             ->post($url, [
                 'completion_signature' => $signature,
                 'completion_acknowledged' => '1',
@@ -104,7 +104,7 @@ class InternGraduationCompletionTest extends TestCase
             'exit_test_completed_at' => now(),
         ]);
 
-        $this->withSession(['intern_user' => [
+        $this->withSession(['intern_authenticated_id' => $candidate->id, 'intern_user' => [
             'id' => $candidate->id,
             'name' => $candidate->name,
             'email' => $candidate->email,
@@ -124,6 +124,7 @@ class InternGraduationCompletionTest extends TestCase
         $this->createGraduation($candidate);
 
         $this->withSession([
+            'intern_authenticated_id' => $candidate->id,
             'intern_user' => [
                 'id' => $candidate->id,
                 'name' => $candidate->name,
@@ -145,13 +146,14 @@ class InternGraduationCompletionTest extends TestCase
         ]);
         $signature = 'data:image/png;base64,' . base64_encode("\x89PNG\r\n\x1a\n");
 
-        $this->withSession(['intern_user' => ['id' => $candidate->id]])
+        $this->withSession(['intern_authenticated_id' => $candidate->id, 'intern_user' => ['id' => $candidate->id]])
             ->post(route('azmedia.graduation.confirm-completion', $graduation->graduation_code), [
                 'completion_signature' => $signature,
                 'completion_acknowledged' => '1',
             ])->assertSessionHas('error');
 
-        $this->withSession(['portal_user' => ['name' => 'Test Admin']])
+        $admin = \App\Models\Admin::create(['name'=>'Test Admin', 'email'=>'admin@example.test', 'password'=>bcrypt('fixture'), 'role'=>'admin']);
+        $this->withSession(['portal_authenticated_id' => $admin->id])
             ->post(route('azmedia.portal.graduations.status', $graduation->id), [
                 'status' => 'approved',
             ])->assertSessionHas('error');

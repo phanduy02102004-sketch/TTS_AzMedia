@@ -14,7 +14,9 @@ class InternAuthMiddleware
      */
     public function handle(Request $request, Closure $next)
     {
-        if (!Session::has('intern_user')) {
+        $id = Session::get('intern_authenticated_id');
+        if (!$id || (int) $id !== (int) Session::get('intern_user.id') || !\App\Models\Candidate::whereKey($id)->where('status', 'active')->exists()) {
+            Session::forget(['intern_user', 'intern_authenticated_id']);
             $message = 'Vui lòng đăng nhập tài khoản Thực tập sinh để thực hiện Chuẩn đầu vào / Chuẩn đầu ra!';
 
             if ($request->is('*candidate/test*')) {
@@ -23,7 +25,7 @@ class InternAuthMiddleware
                 $message = 'Vui lòng đăng nhập tài khoản Thực tập sinh để truy cập Cổng Chuẩn đầu ra & nộp báo cáo!';
             }
 
-            if ($request->expectsJson() || $request->ajax()) {
+            if ($request->is('api/*') || $request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
                     'message' => $message,

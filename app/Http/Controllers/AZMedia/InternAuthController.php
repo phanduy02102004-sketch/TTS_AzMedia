@@ -6,10 +6,9 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Session;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use App\Models\Candidate;
 use App\Models\Application;
-use App\Models\CandidateTest;
 use App\Models\InternGraduation;
 
 class InternAuthController extends Controller
@@ -19,9 +18,8 @@ class InternAuthController extends Controller
      */
     public function loginPage(Request $request)
     {
-        if (Session::has('intern_user')) {
-            $redirect = $request->query('redirect', route('azmedia.intern.dashboard'));
-            return redirect($redirect)->with('success', "Chào mừng bạn {$candidate->name} đã đăng nhập thành công vào Cổng Thực Tập Sinh AZ Media!");
+        if (Session::has('intern_authenticated_id')) {
+            return redirect()->route('azmedia.intern.dashboard');
         }
 
         $redirectUrl = $request->query('redirect', route('azmedia.intern.dashboard'));
@@ -35,15 +33,23 @@ class InternAuthController extends Controller
      */
     public function registerPage(Request $request)
     {
-        if (Session::has('intern_user')) {
+        if (Session::has('intern_authenticated_id')) {
             return redirect()->route('azmedia.intern.dashboard');
         }
 
         $redirectUrl = $request->query('redirect', route('azmedia.intern.dashboard'));
         $suggestedCode = $request->query('code', '');
-        $suggestedEmail = $request->query('email', '');
+        $email = $request->query('email', '');
+        $suggestedEmail = is_string($email) ? trim($email) : '';
+        $prefill = $request->session()->get('intern_application_prefill', []);
+        if (($prefill['expires_at'] ?? 0) <= now()->timestamp
+            || ($suggestedEmail !== '' && strcasecmp($suggestedEmail, $prefill['email'] ?? '') !== 0)) {
+            $prefill = [];
+        }
+        $suggestedEmail = $prefill['email'] ?? $suggestedEmail;
 
-        return view('azmedia.intern.register', compact('redirectUrl', 'suggestedCode', 'suggestedEmail'));
+        return response()->view('azmedia.intern.register', compact('redirectUrl', 'suggestedCode', 'suggestedEmail', 'prefill'))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     /**
@@ -61,15 +67,10 @@ class InternAuthController extends Controller
 
         $loginId = trim($request->login_id);
         $password = $request->password;
-        $emailAliases = [
-            'linhannguyennhat00@gmail.com' => 'linhannguyennhat00@gmail.com',
-            'linhan.nguyen@azmedia.com.vn' => 'linhannguyennhat00@gmail.com',
-        ];
-        $lookupId = $emailAliases[strtolower($loginId)] ?? $loginId;
 
         // 1. Tìm ứng viên qua Application code trước (ví dụ: AZ-2026-0732)
         $application = Application::with(['candidate', 'position', 'testResult'])
-            ->where('application_code', $lookupId)
+            ->where('application_code', $loginId)
             ->first();
 
         $candidate = null;
@@ -77,7 +78,7 @@ class InternAuthController extends Controller
             $candidate = $application->candidate;
         } else {
             // 2. Tìm qua Email, Số điện thoại hoặc Mã số sinh viên (student_code) trong bảng candidates
-            $candidate = Candidate::where('email', $lookupId)
+            $candidate = Candidate::where('email', $loginId)
                 ->orWhere('phone', $loginId)
                 ->orWhere('student_code', $loginId)
                 ->first();
@@ -109,39 +110,12 @@ class InternAuthController extends Controller
             ])->with('warning', "Hồ sơ của bạn ({$candidate->name}) đã được ghi nhận trên hệ thống nhưng CHƯA TẠO MẬT KHẨU. Vui lòng thiết lập mật khẩu để kích hoạt tài khoản!");
         }
 
-        // 4. Kiểm tra mật khẩu (hỗ trợ hash và mật khẩu mặc định nếu có)
-        $passwordMatches = Hash::check($password, $candidate->password) || ($password === '12345678') || ($password === 'password123');
-
-        if (!$passwordMatches) {
+        if ($candidate->status !== 'active' || !Hash::check($password, $candidate->password)) {
             return back()->withInput($request->only('login_id'))
                 ->with('error', 'Mật khẩu không chính xác. Vui lòng kiểm tra lại hoặc liên hệ HCNS để hỗ trợ.');
         }
 
-        // 5. Lưu session Thực tập sinh
-        $isOffered = $application ? in_array($application->status, ['offered', 'tested', 'interviewing', 'test_sent']) : true;
-
-        Session::put('intern_user', [
-            'id' => $candidate->id,
-            'name' => $candidate->name,
-            'email' => $candidate->email,
-            'phone' => $candidate->phone,
-            'birth_date' => $candidate->birth_date,
-            'university' => $candidate->university,
-            'major' => $candidate->major,
-            'application_id' => $application ? $application->id : null,
-            'application_code' => $application ? $application->application_code : null,
-            'position' => ($application && $application->position) ? $application->position->title : 'Thực tập sinh',
-            'status' => $application ? $application->status : 'offered',
-            'status_badge' => $application ? $application->status_badge : ['label' => 'Đã tiếp nhận', 'class' => 'bg-emerald-100 text-emerald-800'],
-            'is_offered' => $isOffered,
-        ]);
-
-        $redirect = $request->input('redirect');
-        if (empty($redirect) || $redirect === url()->current()) {
-            $redirect = route('azmedia.intern.dashboard');
-        }
-
-        return redirect($redirect);
+        return $this->startInternSession($request, $candidate, $application);
     }
 
     /**
@@ -149,40 +123,48 @@ class InternAuthController extends Controller
      */
     public function processRegister(Request $request)
     {
+        $request->merge([
+            'name' => trim((string) $request->input('name', '')),
+            'email' => strtolower(trim((string) $request->input('email', ''))),
+            'phone' => preg_replace('/[\s.-]+/', '', trim((string) $request->input('phone', ''))),
+            'student_code' => trim((string) $request->input('student_code', '')),
+        ]);
+
+        $existingCandidate = Candidate::where('email', $request->input('email'))->first();
+
         $request->validate([
-            'name' => 'required|string|max:150',
-            'birth_date' => 'nullable|string|max:50',
-            'email' => 'required|email|max:150',
-            'phone' => 'required|string|max:20',
+            'name' => 'required|string|min:2|max:150',
+            'birth_date' => 'required|date|before_or_equal:today',
+            'email' => ['required', 'email', 'max:150', Rule::unique('candidates', 'email')->ignore(optional($existingCandidate)->id)],
+            'phone' => ['required', 'string', 'regex:/^(?:\\+84|0)(?:3|5|7|8|9)\\d{8}$/', Rule::unique('candidates', 'phone')->ignore(optional($existingCandidate)->id)],
             'password' => 'required|string|min:6|confirmed',
-            'application_code' => 'nullable|string|max:50',
-            'student_code' => 'nullable|string|max:50',
+            'password_confirmation' => 'required|string|min:6',
+            'student_code' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9-]+$/'],
         ], [
+            'required' => 'Vui lòng nhập :attribute.',
             'name.required' => 'Vui lòng nhập Họ và tên.',
+            'name.min' => 'Họ và tên phải có ít nhất 2 ký tự.',
+            'birth_date.required' => 'Vui lòng chọn ngày sinh.',
+            'birth_date.date' => 'Ngày sinh không đúng định dạng.',
+            'birth_date.before_or_equal' => 'Ngày sinh không thể ở tương lai.',
             'email.required' => 'Vui lòng nhập địa chỉ Email.',
             'email.email' => 'Email không đúng định dạng.',
             'phone.required' => 'Vui lòng nhập số điện thoại.',
+            'phone.regex' => 'Số điện thoại cần có 10 số và bắt đầu bằng 03, 05, 07, 08 hoặc 09.',
+            'student_code.regex' => 'MSSV chỉ được gồm chữ cái, số và dấu gạch ngang.',
             'password.required' => 'Vui lòng nhập mật khẩu.',
             'password.min' => 'Mật khẩu phải có ít nhất 6 ký tự.',
             'password.confirmed' => 'Xác nhận mật khẩu không trùng khớp.',
+            'password_confirmation.required' => 'Vui lòng xác nhận mật khẩu.',
+            'password_confirmation.min' => 'Xác nhận mật khẩu phải có ít nhất 6 ký tự.',
         ]);
 
         $email = trim($request->email);
         $studentCode = trim($request->student_code ?? '');
-        $appCode = trim($request->application_code ?? '');
-        $lookupCode = !empty($appCode) ? $appCode : $studentCode;
-        $birthDate = $request->birth_date ? trim($request->birth_date) : null;
-
-        // 1. Kiểm tra xem đã có Candidate ứng tuyển trước đó chưa
+        $birthDate = $request->input('birth_date');
         $candidate = Candidate::where('email', $email)->first();
-
-        if (!$candidate && !empty($lookupCode)) {
-            $app = Application::where('application_code', $lookupCode)->first();
-            if ($app && $app->candidate) {
-                $candidate = $app->candidate;
-            } elseif (!empty($studentCode)) {
-                $candidate = Candidate::where('student_code', $studentCode)->first();
-            }
+        if ($candidate && ($candidate->password || $candidate->status !== 'active')) {
+            return redirect()->route('azmedia.intern.login')->with('error', 'Tài khoản đã kích hoạt hoặc đã khóa. Vui lòng đăng nhập hoặc liên hệ quản trị viên.');
         }
 
         if ($candidate) {
@@ -219,49 +201,25 @@ class InternAuthController extends Controller
             $candidate = Candidate::create($candidateData);
         }
 
-        // Đồng bộ thông tin vào InternGraduation nếu đã có bản ghi
-        $grad = InternGraduation::where('candidate_id', $candidate->id)
-            ->orWhere('email', $candidate->email)
-            ->first();
-        if ($grad) {
-            if ($studentCode && empty($grad->student_code)) {
-                $grad->student_code = $studentCode;
-            }
-            if ($birthDate && empty($grad->birth_date)) {
-                $grad->birth_date = $birthDate;
-            }
-            $grad->save();
-        }
-
         // Lấy application tương ứng
         $application = $candidate->applications()->latest()->first();
+        $request->session()->forget('intern_application_prefill');
 
-        // 2. Tự động đăng nhập
-        $isOffered = $application ? in_array($application->status, ['offered', 'tested', 'interviewing', 'test_sent']) : true;
+        return $this->startInternSession($request, $candidate, $application);
+    }
 
-        Session::put('intern_user', [
-            'id' => $candidate->id,
-            'name' => $candidate->name,
-            'email' => $candidate->email,
-            'phone' => $candidate->phone,
-            'birth_date' => $candidate->birth_date ?? $birthDate,
-            'student_code' => $candidate->student_code ?? $studentCode,
-            'university' => $candidate->university,
-            'major' => $candidate->major,
-            'application_id' => $application ? $application->id : null,
-            'application_code' => $application ? $application->application_code : null,
-            'position' => ($application && $application->position) ? $application->position->title : 'Thực tập sinh',
-            'status' => $application ? $application->status : 'offered',
-            'status_badge' => $application ? $application->status_badge : ['label' => 'Đã tiếp nhận', 'class' => 'bg-emerald-100 text-emerald-800'],
-            'is_offered' => $isOffered,
-        ]);
-
-        $redirect = $request->input('redirect');
-        if (empty($redirect) || $redirect === url()->current()) {
-            $redirect = route('azmedia.intern.dashboard');
+    private function startInternSession(Request $request, Candidate $candidate, $application)
+    {
+        $request->session()->regenerate();
+        $request->session()->put('intern_authenticated_id', $candidate->id);
+        $request->session()->put('intern_user', array_merge($candidate->only([
+            'id', 'name', 'email', 'phone', 'birth_date', 'student_code', 'university', 'major',
+        ]), ['application_id' => optional($application)->id, 'application_code' => optional($application)->application_code]));
+        $target = $request->input('redirect');
+        if (is_string($target) && strpos($target, url('/') . '/') === 0 && $target !== url()->current()) {
+            return redirect($target);
         }
-
-        return redirect($redirect)->with('success', "🎉 Kích hoạt tài khoản Thực tập sinh thành công! Bạn có thể bắt đầu làm Chuẩn đầu vào và theo dõi Chuẩn đầu ra.");
+        return redirect()->route('azmedia.intern.dashboard');
     }
 
     /**
@@ -278,36 +236,32 @@ class InternAuthController extends Controller
             ->find($sessionUser['id']);
 
         if (!$candidate) {
-            Session::forget('intern_user');
+            Session::forget(['intern_user', 'intern_authenticated_id']);
             return redirect()->route('azmedia.intern.login')->with('error', 'Không tìm thấy dữ liệu ứng viên. Vui lòng đăng nhập lại.');
         }
 
-        $application = $candidate->applications()->latest()->first();
-        $testResult = $application ? $application->testResult : null;
-        $graduation = $candidate->graduations()->latest()->first();
-        $mentor = ($application && $application->assignedMentor) ? $application->assignedMentor : null;
+        $applications = $candidate->applications->load('accessGrant')->sortByDesc('id');
+        $selected = $request->query('application', $sessionUser['application_id'] ?? null);
+        $application = $applications->firstWhere('id', $selected) ?? $applications->first();
+        $request->session()->put('intern_user.application_id', optional($application)->id);
+        $testResult = $application && $application->testEligible() ? $application->testResult : null;
+        $mentor = optional($application)->assignedMentor;
+        $graduation = $application ? $application->graduation : $candidate->graduations->whereNull('application_id')->sortByDesc('id')->first();
+        $graduationAvailable = $application
+            ? $application->allowsInternFeature(Application::GRADUATION, $graduation === null)
+            : $graduation !== null;
+        $graduation = $graduationAvailable ? $graduation : null;
+        $attendanceNow = \App\Actions\AttendanceSchedule::now();
+        $attendanceWindow = $application && $application->attendanceEligible()
+            ? \App\Actions\AttendanceSchedule::window($attendanceNow) : 'inactive';
+        $attendance = $application
+            ? \App\Models\InternAttendance::where('candidate_id', $candidate->id)
+                ->where('work_date', $attendanceNow->toDateString())->first() : null;
 
-        // Nếu đã có application nhưng chưa có bản ghi Chuẩn đầu ra -> Tự tạo hoặc đồng bộ
-        if ($application && !$graduation) {
-            $graduationCode = 'CDR-2026-' . str_pad($application->id, 4, '0', STR_PAD_LEFT);
-            $graduation = InternGraduation::firstOrCreate(
-                ['application_id' => $application->id],
-                [
-                    'graduation_code' => $graduationCode,
-                    'candidate_id' => $candidate->id,
-                    'student_name' => $candidate->name,
-                    'student_code' => 'TTS-' . $candidate->id,
-                    'email' => $candidate->email,
-                    'phone' => $candidate->phone,
-                    'school' => $candidate->university,
-                    'major' => $candidate->major,
-                    'intern_position' => $application->position ? $application->position->title : 'Thực tập sinh',
-                    'status' => 'in_progress',
-                ]
-            );
-        }
-
-        return view('azmedia.intern.dashboard', compact('candidate', 'application', 'testResult', 'graduation', 'mentor'));
+        return view('azmedia.intern.dashboard', compact(
+            'candidate', 'application', 'testResult', 'graduation', 'graduationAvailable', 'mentor',
+            'applications', 'attendance', 'attendanceNow', 'attendanceWindow'
+        ));
     }
 
     public function profile()
@@ -329,12 +283,18 @@ class InternAuthController extends Controller
             return redirect()->route('azmedia.intern.login')->with('error', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
         }
 
+        $request->merge([
+            'email' => strtolower(trim((string) $request->input('email', ''))),
+            'phone' => preg_replace('/[\s.-]+/', '', trim((string) $request->input('phone', ''))),
+        ]);
+
         $validated = $request->validate([
             'name' => 'required|string|max:150',
-            'email' => 'required|email|max:150|unique:candidates,email,' . $candidate->id,
-            'phone' => 'required|string|max:20',
+            'email' => ['required', 'email', 'max:150', Rule::unique('candidates', 'email')->ignore($candidate->id)],
+            'phone' => ['required', 'string', 'max:20', Rule::unique('candidates', 'phone')->ignore($candidate->id)],
             'university' => 'required|string|max:255',
             'major' => 'required|string|max:255',
+            'class_name' => 'nullable|string|max:100',
             'academic_year' => 'nullable|string|max:100',
             'gpa' => 'nullable|numeric|min:0|max:4',
             'github_url' => 'nullable|url|max:255',
@@ -371,7 +331,7 @@ class InternAuthController extends Controller
      */
     public function logout(Request $request)
     {
-        Session::forget('intern_user');
+        Session::forget(['intern_user', 'intern_authenticated_id']);
         return redirect()->route('azmedia.intern.login')->with('success', 'Bạn đã đăng xuất tài khoản Thực tập sinh thành công.');
     }
 }

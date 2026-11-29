@@ -14,7 +14,7 @@
                 QUY TRÌNH TUYỂN DỤNG AZ MEDIA
             </div>
             <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Chưa Đến Giai Đoạn Chuẩn Đầu Vào
+                Bài kiểm tra đầu vào đang khóa
             </h1>
             <p class="text-xs text-slate-500 leading-relaxed">
                 Xin chào <strong>{{ $application->candidate->name }}</strong> (Mã hồ sơ: <span class="font-mono text-brand-600 font-bold">{{ $application->application_code }}</span>).
@@ -29,7 +29,7 @@
                 Hồ sơ đang ở giai đoạn: <span class="px-2 py-0.5 rounded font-extrabold {{ $application->status_badge['class'] }}">{{ $application->status_badge['label'] }}</span>.
             </p>
             <p class="text-[11px] text-slate-500 leading-relaxed pt-1">
-                Theo quy chế vận hành: Ứng viên gửi CV và Phỏng vấn <em>không cần làm bài test ngay</em>. Khi bạn hoàn tất phỏng vấn và công ty gửi <strong>Xác nhận tiếp nhận thực tập (Offer)</strong>, hệ thống sẽ mở quyền làm bài Test Chuẩn đầu vào cho bạn.
+                Quyền làm bài phụ thuộc vào trạng thái và thiết lập của hồ sơ. Vui lòng liên hệ quản trị viên nếu cần hỗ trợ.
             </p>
         </div>
 

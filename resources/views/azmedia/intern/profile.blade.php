@@ -13,6 +13,7 @@
     $educationFields = [
         ['name' => 'university', 'label' => 'Trường đại học / cao đẳng', 'required' => true, 'span' => 'md:col-span-2'],
         ['name' => 'major', 'label' => 'Chuyên ngành', 'required' => true],
+        ['name' => 'class_name', 'label' => 'Lớp', 'placeholder' => 'Ví dụ: 24CNTT1A'],
         ['name' => 'academic_year', 'label' => 'Năm học', 'placeholder' => 'Ví dụ: Năm 3'],
         ['name' => 'gpa', 'label' => 'GPA', 'type' => 'number', 'step' => '0.01', 'min' => '0', 'max' => '4'],
         ['name' => 'github_url', 'label' => 'Liên kết GitHub', 'type' => 'url', 'placeholder' => 'https://github.com/...'],

@@ -91,9 +91,9 @@ class CandidatePortalController extends Controller
             ->where('application_code', $code)
             ->firstOrFail();
 
-        // 2. Kiểm tra điều kiện: Nếu hồ sơ mới nộp hoặc đang sơ loại CV (chưa có offer)
-        if (!in_array($application->status, ['offered', 'test_sent', 'tested', 'interviewing'])) {
-            return view('azmedia.candidate.test_not_eligible', compact('application'));
+        abort_unless((int) session('intern_user.id') === (int) $application->candidate_id, 403);
+        if (!$application->testEligible()) {
+            return response()->view('azmedia.candidate.test_not_eligible', compact('application'), 403);
         }
 
         // Kiểm tra xem ứng viên đã làm bài test chưa
@@ -128,7 +128,9 @@ class CandidatePortalController extends Controller
             $draftFields = is_array($decodedDraft) ? $decodedDraft : [];
         }
 
-        return view('azmedia.candidate.take_test', compact('application', 'allQuestions', 'draftFields'));
+        $mbtiQuestions = $this->mbtiQuestions();
+
+        return view('azmedia.candidate.take_test', compact('application', 'allQuestions', 'draftFields', 'mbtiQuestions'));
     }
 
     /**
@@ -176,7 +178,7 @@ class CandidatePortalController extends Controller
                 return response()->json(['message' => 'Bạn không có quyền lưu bài test này.'], 403);
             }
 
-            if (!in_array($application->status, ['offered', 'test_sent', 'tested', 'interviewing'], true)) {
+            if (!$application->testEligible(true)) {
                 return response()->json(['message' => 'Hồ sơ hiện không đủ điều kiện làm bài test.'], 403);
             }
 
@@ -191,7 +193,8 @@ class CandidatePortalController extends Controller
 
             $alreadyCompleted = false;
             DB::transaction(function () use ($application, $draftData, &$alreadyCompleted) {
-                Application::whereKey($application->id)->lockForUpdate()->firstOrFail();
+                $locked = Application::whereKey($application->id)->lockForUpdate()->firstOrFail();
+                abort_unless($locked->testEligible(true), 403);
                 $candidateTest = CandidateTest::where('application_id', $application->id)
                     ->lockForUpdate()
                     ->first();
@@ -260,12 +263,10 @@ class CandidatePortalController extends Controller
             return in_array($value, ['goal', 'spirit', 'support', 'precision'], true);
         }
 
-        if ($name === 'mbti_energy') {
-            return in_array($value, ['I', 'E'], true);
-        }
-
-        if ($name === 'mbti_decision') {
-            return in_array($value, ['F', 'T'], true);
+        if (preg_match('/^mbti\[(\d+)\]$/', $name, $matches)) {
+            $questions = $this->mbtiQuestions();
+            return isset($questions[(int) $matches[1]])
+                && in_array($value, $questions[(int) $matches[1]]['choices'], true);
         }
 
         if ($name === 'time_spent') {
@@ -306,6 +307,9 @@ class CandidatePortalController extends Controller
             ->where('application_code', $code)
             ->firstOrFail();
 
+        abort_unless((int) session('intern_user.id') === (int) $application->candidate_id && $application->testEligible(true), 403);
+        abort_if(optional($application->testResult)->completed_at, 409);
+
         $missing = [];
         $nlpInput = $request->input('nlp', []);
         for ($questionNumber = 1; $questionNumber <= 5; $questionNumber++) {
@@ -321,11 +325,14 @@ class CandidatePortalController extends Controller
         if (!($request->input('disc.q2'))) {
             $missing[] = 'Phần 1 - DISC Câu 2: chưa chọn đáp án.';
         }
-        if (!$request->filled('mbti_energy')) {
-            $missing[] = 'Phần 1 - MBTI: chưa chọn Hướng nội (I) hoặc Hướng ngoại (E).';
+        $mbtiAnswers = $request->input('mbti', []);
+        if (!is_array($mbtiAnswers)) {
+            $mbtiAnswers = [];
         }
-        if (!$request->filled('mbti_decision')) {
-            $missing[] = 'Phần 1 - MBTI: chưa chọn Cảm xúc (F) hoặc Lý trí (T).';
+        foreach ($this->mbtiQuestions() as $questionNumber => $question) {
+            if (!isset($mbtiAnswers[$questionNumber]) || !in_array($mbtiAnswers[$questionNumber], $question['choices'], true)) {
+                $missing[] = "Phần 1 - MBTI, câu {$questionNumber}: chưa chọn đáp án.";
+            }
         }
         if (!$request->filled('numerology_dob')) {
             $missing[] = 'Phần 1 - Nhân số học: chưa chọn ngày sinh.';
@@ -528,16 +535,26 @@ class CandidatePortalController extends Controller
             'answers' => $request->input('disc', []),
         ];
 
-        $mbtiEnergy = $request->input('mbti_energy', 'I');
-        $mbtiDecision = $request->input('mbti_decision', 'F');
-        $mbtiCode = $mbtiEnergy . $mbtiDecision;
+        $mbtiScores = ['E' => 0, 'I' => 0, 'S' => 0, 'N' => 0, 'T' => 0, 'F' => 0, 'J' => 0, 'P' => 0];
+        foreach ($mbtiAnswers as $answer) {
+            if (isset($mbtiScores[$answer])) {
+                $mbtiScores[$answer]++;
+            }
+        }
+        $mbtiEnergy = $mbtiScores['E'] > $mbtiScores['I'] ? 'E' : 'I';
+        $mbtiSensing = $mbtiScores['S'] > $mbtiScores['N'] ? 'S' : 'N';
+        $mbtiDecision = $mbtiScores['T'] > $mbtiScores['F'] ? 'T' : 'F';
+        $mbtiLifestyle = $mbtiScores['J'] > $mbtiScores['P'] ? 'J' : 'P';
+        $mbtiCode = $mbtiEnergy . $mbtiSensing . $mbtiDecision . $mbtiLifestyle;
         $mbtiProfile = [
             'code' => $mbtiCode,
-            'energy' => $mbtiEnergy === 'I' ? 'I - Hướng nội (Introversion)' : 'E - Hướng ngoại (Extraversion)',
-            'decision' => $mbtiDecision === 'F' ? 'F - Cảm xúc (Feeling)' : 'T - Lý trí (Thinking)',
-            'title' => ($mbtiEnergy === 'I' ? 'I (Hướng nội)' : 'E (Hướng ngoại)') . ' & ' . ($mbtiDecision === 'F' ? 'F (Cảm xúc)' : 'T (Lý trí)'),
-            'summary' => 'Coi trọng sự hài hòa, thực tế kết hợp sáng tạo; bản tính trầm tính, khả năng quan sát thầm lặng và nhìn nhận vấn đề sâu sắc hơn.',
-            'answers' => $request->input('mbti', []),
+            'energy' => $mbtiEnergy,
+            'sensing' => $mbtiSensing,
+            'decision' => $mbtiDecision,
+            'lifestyle' => $mbtiLifestyle,
+            'title' => $mbtiCode,
+            'summary' => 'Kết quả tham khảo dựa trên bốn cặp khuynh hướng MBTI: năng lượng, tiếp nhận thông tin, ra quyết định và cách tổ chức cuộc sống.',
+            'answers' => $mbtiAnswers,
         ];
 
         $dob = $request->input('numerology_dob', $application->candidate->birth_date ?? '2004-10-02');
@@ -673,6 +690,12 @@ class CandidatePortalController extends Controller
             $azChannelOther,
             $azImpression
         ) {
+            $application = Application::whereKey($application->id)->lockForUpdate()->firstOrFail();
+            abort_unless($application->testEligible(true), 403);
+            abort_if(optional($application->testResult)->completed_at, 409);
+            if (in_array($application->status, ['screening', 'test_sent'], true)) {
+                $application->update(['status'=>'tested', 'stage_step'=>3]);
+            }
             $candidateTest = CandidateTest::updateOrCreate(
                 ['application_id' => $application->id],
                 [
@@ -724,7 +747,9 @@ class CandidatePortalController extends Controller
                     'nlp_auditory_digital' => $nlpScores['Ad'],
                     'disc_group' => $discChoice,
                     'mbti_energy' => $mbtiEnergy,
+                    'mbti_sensing' => $mbtiSensing,
                     'mbti_decision' => $mbtiDecision,
+                    'mbti_lifestyle' => $mbtiLifestyle,
                     'mbti_code' => $mbtiCode,
                     'numerology_dob' => $dob,
                     'life_path_number' => $lifePathSum,
@@ -794,11 +819,6 @@ class CandidatePortalController extends Controller
             return $candidateTest;
         });
 
-        // Cập nhật trạng thái hồ sơ ứng viên
-        $application->status = 'tested';
-        $application->stage_step = 3;
-        $application->save();
-
         // Tự động chuyển toàn bộ câu trả lời Phần 1, 2, 3, 4 thành file PDF lưu trữ cho Admin & TTS
         try {
             $dir = public_path('uploads/test_results');
@@ -831,6 +851,31 @@ class CandidatePortalController extends Controller
     }
 
     /**
+     * Bộ câu hỏi nội bộ, xây dựng theo bốn cặp khuynh hướng MBTI.
+     */
+    private function mbtiQuestions(): array
+    {
+        return [
+            1 => ['axis' => 'Nạp năng lượng · E / I', 'prompt' => 'Sau một tuần nhiều việc, điều giúp bạn hồi phục rõ nhất là:', 'choices' => ['E', 'I'], 'options' => ['E' => 'Gặp gỡ, trò chuyện hoặc tham gia một hoạt động cùng mọi người.', 'I' => 'Có khoảng lặng để ở một mình, suy nghĩ hoặc làm điều mình thích.']],
+            2 => ['axis' => 'Nạp năng lượng · E / I', 'prompt' => 'Trong buổi họp có chủ đề mới, bạn thường:', 'choices' => ['E', 'I'], 'options' => ['E' => 'Nói ra ý tưởng để cùng phát triển ngay trong cuộc trao đổi.', 'I' => 'Lắng nghe, suy nghĩ kỹ rồi chia sẻ khi đã hình thành quan điểm.']],
+            3 => ['axis' => 'Nạp năng lượng · E / I', 'prompt' => 'Khi cần làm quen với môi trường mới, bạn có xu hướng:', 'choices' => ['E', 'I'], 'options' => ['E' => 'Chủ động bắt chuyện để nhanh chóng tạo kết nối.', 'I' => 'Quan sát trước và kết nối sâu hơn với một vài người phù hợp.']],
+            4 => ['axis' => 'Nạp năng lượng · E / I', 'prompt' => 'Khi giải quyết một vấn đề khó, bạn thích:', 'choices' => ['E', 'I'], 'options' => ['E' => 'Nghĩ thành lời và trao đổi với người khác để mở rộng góc nhìn.', 'I' => 'Tự sắp xếp suy nghĩ trước khi trao đổi với người khác.']],
+            5 => ['axis' => 'Tiếp nhận thông tin · S / N', 'prompt' => 'Khi nhận một nhiệm vụ mới, điều bạn muốn biết trước là:', 'choices' => ['S', 'N'], 'options' => ['S' => 'Các bước cụ thể, ví dụ thực tế và tiêu chuẩn bàn giao.', 'N' => 'Mục tiêu lớn, bối cảnh và những khả năng có thể phát triển.']],
+            6 => ['axis' => 'Tiếp nhận thông tin · S / N', 'prompt' => 'Bạn thường tin tưởng hơn vào:', 'choices' => ['S', 'N'], 'options' => ['S' => 'Kinh nghiệm đã kiểm chứng và dữ liệu có thể quan sát.', 'N' => 'Mẫu hình, trực giác và những liên hệ mới mẻ.']],
+            7 => ['axis' => 'Tiếp nhận thông tin · S / N', 'prompt' => 'Khi đọc một hướng dẫn, bạn chú ý nhiều hơn đến:', 'choices' => ['S', 'N'], 'options' => ['S' => 'Chi tiết để có thể làm đúng ngay từ lần đầu.', 'N' => 'Ý chính để hiểu cách vận dụng linh hoạt trong nhiều tình huống.']],
+            8 => ['axis' => 'Tiếp nhận thông tin · S / N', 'prompt' => 'Một dự án hấp dẫn bạn hơn khi nó:', 'choices' => ['S', 'N'], 'options' => ['S' => 'Có phạm vi rõ ràng và kết quả thực tế dễ hình dung.', 'N' => 'Mở ra ý tưởng mới và cơ hội thử nghiệm những cách làm khác.']],
+            9 => ['axis' => 'Ra quyết định · T / F', 'prompt' => 'Khi cần góp ý cho đồng đội, bạn ưu tiên:', 'choices' => ['T', 'F'], 'options' => ['T' => 'Nêu rõ tiêu chí, dữ kiện và cách cải thiện hiệu quả.', 'F' => 'Chọn cách nói phù hợp để người nghe cảm thấy được tôn trọng.']],
+            10 => ['axis' => 'Ra quyết định · T / F', 'prompt' => 'Trong một lựa chọn khó, bạn nghiêng về:', 'choices' => ['T', 'F'], 'options' => ['T' => 'Giải pháp nhất quán với logic, nguyên tắc và tác động dài hạn.', 'F' => 'Giải pháp cân nhắc giá trị cá nhân và ảnh hưởng đến con người.']],
+            11 => ['axis' => 'Ra quyết định · T / F', 'prompt' => 'Khi có bất đồng, bạn thường cố gắng:', 'choices' => ['T', 'F'], 'options' => ['T' => 'Làm rõ đúng–sai của vấn đề để đi đến phương án tốt nhất.', 'F' => 'Tìm điểm chung để giữ sự thấu hiểu và hợp tác.']],
+            12 => ['axis' => 'Ra quyết định · T / F', 'prompt' => 'Bạn đánh giá một đề xuất tốt chủ yếu dựa trên:', 'choices' => ['T', 'F'], 'options' => ['T' => 'Tính hợp lý, nhất quán và bằng chứng hỗ trợ.', 'F' => 'Mức độ phù hợp với nhu cầu và giá trị của những người liên quan.']],
+            13 => ['axis' => 'Cách tổ chức · J / P', 'prompt' => 'Với một hạn chót quan trọng, bạn thường:', 'choices' => ['J', 'P'], 'options' => ['J' => 'Lập kế hoạch và hoàn thành sớm để chủ động kiểm tra.', 'P' => 'Giữ không gian linh hoạt, điều chỉnh cách làm khi có thông tin mới.']],
+            14 => ['axis' => 'Cách tổ chức · J / P', 'prompt' => 'Lịch làm việc lý tưởng của bạn là:', 'choices' => ['J', 'P'], 'options' => ['J' => 'Có cấu trúc rõ để biết việc nào cần ưu tiên.', 'P' => 'Có khoảng trống để xử lý cơ hội và thay đổi bất ngờ.']],
+            15 => ['axis' => 'Cách tổ chức · J / P', 'prompt' => 'Khi đi công tác hoặc du lịch, bạn thích:', 'choices' => ['J', 'P'], 'options' => ['J' => 'Chuẩn bị trước các điểm chính để thời gian được sử dụng tốt.', 'P' => 'Tùy hứng khám phá theo điều thú vị xuất hiện trong hành trình.']],
+            16 => ['axis' => 'Cách tổ chức · J / P', 'prompt' => 'Bạn cảm thấy yên tâm hơn khi:', 'choices' => ['J', 'P'], 'options' => ['J' => 'Một quyết định đã được chốt và có kế hoạch hành động.', 'P' => 'Vẫn còn các lựa chọn để tiếp tục cân nhắc nếu cần.']],
+        ];
+    }
+
+    /**
      * Tải xuống hoặc xem file PDF kết quả bài test Phần 1, 2, 3, 4 (Dành cho Ứng viên)
      */
     public function downloadTestPDF($code, Request $request)
@@ -838,6 +883,8 @@ class CandidatePortalController extends Controller
         $application = Application::with(['candidate', 'position', 'testResult'])
             ->where('application_code', $code)
             ->firstOrFail();
+
+        abort_unless((int) session('intern_user.id') === (int) $application->candidate_id && $application->testEligible(), 403);
 
         if (!$application->testResult || !$application->testResult->completed_at) {
             return back()->with('error', 'Ứng viên chưa hoàn thành bài test.');

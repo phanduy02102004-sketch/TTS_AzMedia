@@ -5,9 +5,12 @@
 /vendor
 .env
 .env.backup
-.phpunit.result.cache
+# Local Docker configuration
 docker-compose.override.yml
-!docker-compose.override.yml
+docker-compose.*.local.yml
+# Local Docker data
+/.docker-data/
+dockerf
 Homestead.json
 Homestead.yaml
 npm-debug.log

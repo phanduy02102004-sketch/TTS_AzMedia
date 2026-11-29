@@ -39,7 +39,9 @@ class CandidateTestAutosaveTest extends TestCase
             'status' => 'offered',
         ]);
 
+        $application->approveActivities(null);
         $response = $this->withSession([
+            'intern_authenticated_id' => $candidate->id,
             'intern_user' => ['id' => $candidate->id, 'name' => $candidate->name],
         ])->postJson(route('azmedia.candidate.test.autosave', $application->application_code), [
             'fields' => [
@@ -95,7 +97,9 @@ class CandidateTestAutosaveTest extends TestCase
             'status' => 'offered',
         ]);
 
+        $application->approveActivities(null);
         $response = $this->withSession([
+            'intern_authenticated_id' => $candidate->id,
             'intern_user' => ['id' => $candidate->id, 'name' => $candidate->name],
         ])->postJson(route('azmedia.candidate.test.autosave', $application->application_code), [
             'fields' => [

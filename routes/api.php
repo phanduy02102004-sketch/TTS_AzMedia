@@ -18,7 +18,7 @@ Route::prefix('v1')->group(function () {
 
     // 2. Candidate Portal APIs
     Route::get('/candidate/track/{key}', [AZMediaApiController::class, 'trackProgress']);
-    Route::get('/candidate/test/{code}', [AZMediaApiController::class, 'getTestQuestions']);
+    Route::get('/candidate/test/{code}', [AZMediaApiController::class, 'getTestQuestions'])->middleware(['web', 'intern.auth']);
 
     // 3. Mini-ATS Analytics API
     Route::get('/ats/analytics', [AZMediaApiController::class, 'getAnalytics']);

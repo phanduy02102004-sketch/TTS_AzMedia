@@ -128,7 +128,9 @@ class CandidateTest extends Model
             $mbtiProfile = [
                 'code' => $this->personality->mbti_code,
                 'energy' => $this->personality->mbti_energy,
+                'sensing' => $this->personality->mbti_sensing,
                 'decision' => $this->personality->mbti_decision,
+                'lifestyle' => $this->personality->mbti_lifestyle,
                 'title' => $this->personality->mbti_code,
                 'summary' => '',
                 'answers' => [],

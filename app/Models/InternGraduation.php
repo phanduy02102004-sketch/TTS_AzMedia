@@ -11,6 +11,15 @@ class InternGraduation extends Model
 
     protected $guarded = [];
 
+    protected static function booted()
+    {
+        static::saved(function (self $graduation) {
+            if ($graduation->application_id && ($graduation->wasRecentlyCreated || $graduation->wasChanged('status'))) {
+                InternAttendancePeriod::syncApplication($graduation->application()->firstOrFail());
+            }
+        });
+    }
+
     protected $casts = [
         'survey_1_completed' => 'boolean',
         'survey_2_completed' => 'boolean',

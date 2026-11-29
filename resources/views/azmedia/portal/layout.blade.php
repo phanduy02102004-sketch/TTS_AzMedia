@@ -42,23 +42,62 @@
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
         .gradient-brand { background: linear-gradient(135deg, #ea580c 0%, #f97316 100%); }
+
+        @media (min-width: 1024px) {
+            .portal-sidebar {
+                position: relative;
+                width: 16rem;
+                transition: width 220ms cubic-bezier(.2, .8, .2, 1);
+            }
+
+            .portal-sidebar-toggle {
+                position: absolute;
+                top: 5rem;
+                right: -1rem;
+                z-index: 40;
+            }
+
+            .portal-sidebar-mark { display: none; }
+
+            body.portal-sidebar-collapsed .portal-sidebar { width: 5.5rem; }
+            body.portal-sidebar-collapsed .portal-sidebar .portal-sidebar-copy,
+            body.portal-sidebar-collapsed .portal-sidebar .portal-sidebar-role,
+            body.portal-sidebar-collapsed .portal-sidebar .portal-sidebar-logo { display: none; }
+            body.portal-sidebar-collapsed .portal-sidebar .portal-sidebar-mark { display: flex; }
+            body.portal-sidebar-collapsed .portal-sidebar nav { padding-left: .75rem; padding-right: .75rem; }
+            body.portal-sidebar-collapsed .portal-sidebar nav a,
+            body.portal-sidebar-collapsed .portal-sidebar .portal-sidebar-action {
+                justify-content: center;
+                padding-left: .75rem;
+                padding-right: .75rem;
+            }
+            body.portal-sidebar-collapsed .portal-sidebar nav i { width: 1.25rem; }
+            body.portal-sidebar-collapsed .portal-sidebar .portal-sidebar-footer { padding-left: .75rem; padding-right: .75rem; }
+        }
     </style>
     @stack('styles')
 </head>
-<body class="bg-slate-100 text-slate-800 flex h-screen overflow-hidden">
+<body class="bg-slate-100 text-slate-800 flex h-screen flex-col overflow-hidden lg:flex-row">
 
     <!-- Sidebar Navigation -->
-    <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col justify-between flex-shrink-0 z-30">
+    <aside id="portal-sidebar" class="portal-sidebar w-full bg-slate-900 text-slate-300 flex flex-col justify-between flex-shrink-0 z-30 lg:w-64">
+        <button id="portal-sidebar-toggle" type="button" aria-controls="portal-sidebar" aria-expanded="true"
+                class="portal-sidebar-toggle hidden h-8 w-8 items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-slate-300 shadow-lg transition hover:border-brand-400 hover:bg-brand-600 hover:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:ring-offset-2 focus:ring-offset-slate-100 lg:flex"
+                title="Thu gọn thanh điều hướng">
+            <i class="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i>
+            <span class="sr-only">Thu gọn thanh điều hướng</span>
+        </button>
         <div>
             <!-- Brand Logo -->
-            <div class="h-20 flex items-center px-6 border-b border-slate-800 gap-3">
-                <div class="rounded-lg bg-white p-1.5">
+            <div class="hidden h-20 items-center px-6 border-b border-slate-800 gap-3 lg:flex">
+                <div class="portal-sidebar-logo rounded-lg bg-white p-1.5">
                     <img src="{{ asset('frontend/assets/images/azmedia-logo.png') }}" alt="AZ Media" class="block w-36 h-auto">
                 </div>
+                <div class="portal-sidebar-mark h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-sm font-extrabold tracking-tight text-white" aria-label="AZ Media">AZ</div>
             </div>
 
             <!-- Role Badge -->
-            <div class="p-4 mx-4 my-4 rounded-xl bg-slate-800/80 border border-slate-700/60">
+            <div class="portal-sidebar-role hidden p-4 mx-4 my-4 rounded-xl bg-slate-800/80 border border-slate-700/60 lg:block">
                 <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Đang đăng nhập với vai trò:</div>
                 <div class="flex items-center gap-2 mt-1">
                     @php
@@ -77,60 +116,65 @@
             </div>
 
             <!-- Menu links -->
-            <nav class="px-4 space-y-1.5 text-xs font-semibold">
+            <nav aria-label="Điều hướng quản trị" class="flex gap-1 overflow-x-auto whitespace-nowrap px-3 py-1.5 text-xs font-semibold lg:block lg:space-y-1.5 lg:whitespace-normal lg:px-4 lg:py-0">
                 <a href="{{ route('azmedia.portal.dashboard') }}"
                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition {{ request()->routeIs('azmedia.portal.dashboard') ? 'bg-brand-600 text-white shadow' : 'hover:bg-slate-800 text-slate-300' }}">
-                    <i class="fa-solid fa-chart-pie w-5 text-center text-sm"></i> Dashboard & Thống kê
+                    <i class="fa-solid fa-chart-pie w-5 text-center text-sm"></i><span class="portal-sidebar-copy">Dashboard & Thống kê</span>
                 </a>
 
                 <a href="{{ route('azmedia.portal.kanban') }}"
                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition {{ request()->routeIs('azmedia.portal.kanban') ? 'bg-brand-600 text-white shadow' : 'hover:bg-slate-800 text-slate-300' }}">
-                    <i class="fa-solid fa-table-columns w-5 text-center text-sm"></i> Pipeline Kanban ATS
+                    <i class="fa-solid fa-table-columns w-5 text-center text-sm"></i><span class="portal-sidebar-copy">Pipeline Kanban ATS</span>
                 </a>
 
                 <a href="{{ route('azmedia.portal.applications') }}"
                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition {{ request()->routeIs('azmedia.portal.applications*') ? 'bg-brand-600 text-white shadow' : 'hover:bg-slate-800 text-slate-300' }}">
-                    <i class="fa-solid fa-users-viewfinder w-5 text-center text-sm"></i> Danh sách Hồ sơ CV
+                    <i class="fa-solid fa-users-viewfinder w-5 text-center text-sm"></i><span class="portal-sidebar-copy">Danh sách Hồ sơ CV</span>
                 </a>
 
                 <a href="{{ route('azmedia.portal.positions') }}"
                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition {{ request()->routeIs('azmedia.portal.positions*') ? 'bg-brand-600 text-white shadow' : 'hover:bg-slate-800 text-slate-300' }}">
-                    <i class="fa-solid fa-briefcase w-5 text-center text-sm"></i> Vị trí Tuyển dụng
+                    <i class="fa-solid fa-briefcase w-5 text-center text-sm"></i><span class="portal-sidebar-copy">Vị trí Tuyển dụng</span>
                 </a>
 
                 <a href="{{ route('azmedia.portal.questions') }}"
                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition {{ request()->routeIs('azmedia.portal.questions*') ? 'bg-brand-600 text-white shadow' : 'hover:bg-slate-800 text-slate-300' }}">
-                    <i class="fa-solid fa-file-circle-question w-5 text-center text-sm"></i> Ngân hàng Đề Test
+                    <i class="fa-solid fa-file-circle-question w-5 text-center text-sm"></i><span class="portal-sidebar-copy">Ngân hàng Đề Test</span>
                 </a>
 
+                @if($user['role'] === 'admin')
+                    <a href="{{ route('azmedia.portal.attendance') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition {{ request()->routeIs('azmedia.portal.attendance*') ? 'bg-brand-600 text-white shadow' : 'hover:bg-slate-800 text-slate-300' }}">
+                        <i class="fa-solid fa-calendar-check w-5 text-center"></i><span class="portal-sidebar-copy">Điểm danh TTS</span>
+                    </a>
+                @endif
                 <a href="{{ route('azmedia.portal.graduations.index') }}"
                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition {{ request()->routeIs('azmedia.portal.graduations*') ? 'bg-brand-600 text-white shadow' : 'hover:bg-slate-800 text-slate-300' }}">
-                    <i class="fa-solid fa-user-graduate w-5 text-center text-sm"></i> Chuẩn Đầu Ra TTS
+                    <i class="fa-solid fa-user-graduate w-5 text-center text-sm"></i><span class="portal-sidebar-copy">Chuẩn Đầu Ra TTS</span>
                 </a>
             </nav>
         </div>
 
         <!-- Bottom Actions -->
-        <div class="p-4 border-t border-slate-800 space-y-2">
+        <div class="portal-sidebar-footer flex flex-wrap gap-1 px-3 py-1 border-t border-slate-800 lg:block lg:space-y-2 lg:p-4">
             <a href="{{ route('azmedia.home') }}" target="_blank"
-               class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition">
-                <i class="fa-solid fa-arrow-up-right-from-square"></i> Xem Careers Portal
+               class="portal-sidebar-action flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i><span class="portal-sidebar-copy">Xem Careers Portal</span>
             </a>
             <a href="{{ route('azmedia.logout') }}"
-               class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition">
-                <i class="fa-solid fa-arrow-right-from-bracket"></i> Đăng xuất
+               class="portal-sidebar-action flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i><span class="portal-sidebar-copy">Đăng xuất</span>
             </a>
         </div>
     </aside>
 
     <!-- Main Workspace -->
-    <div class="flex-1 flex flex-col h-screen overflow-hidden">
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:h-screen">
         <!-- Top App Bar -->
-        <header class="h-20 bg-white border-b border-slate-200 px-6 sm:px-8 flex items-center justify-between flex-shrink-0 z-20">
+        <header class="min-h-20 gap-3 bg-white border-b border-slate-200 px-4 py-3 sm:px-8 flex items-center justify-between flex-shrink-0 z-20">
             <!-- Left breadcrumb / page title -->
             <div>
-                <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">@yield('page_title', 'Hệ Thống Quản Lý Tuyển Dụng AZ Media')</h1>
-                <p class="text-xs text-slate-500">Mô hình tuyển dụng thực tập sinh chuẩn Mini-ATS & Workflow</p>
+                <h1 class="break-words text-base font-extrabold text-slate-900 tracking-tight sm:text-xl">@yield('page_title', 'Hệ Thống Quản Lý Tuyển Dụng AZ Media')</h1>
+                <p class="hidden text-xs text-slate-500 sm:block">Mô hình tuyển dụng thực tập sinh chuẩn Mini-ATS & Workflow</p>
             </div>
 
             <!-- Right: User Info -->
@@ -149,7 +193,7 @@
         </header>
 
         <!-- Main Content Area -->
-        <main class="flex-1 overflow-y-auto p-6 sm:p-8">
+        <main class="flex-1 overflow-y-auto p-4 sm:p-8">
             <!-- Alerts -->
             @if(session('success'))
                 <div class="p-4 mb-6 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-3 shadow-sm">
@@ -167,10 +211,46 @@
                 </div>
             @endif
 
+            @if(session('warning'))
+                <div role="status" class="mb-6 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
+                    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                    <span class="flex-1">{{ session('warning') }}</span>
+                    <button type="button" aria-label="Đóng thông báo" onclick="this.parentElement.remove()" class="rounded p-1 hover:bg-amber-100">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </div>
+            @endif
+
             @yield('portal_content')
         </main>
     </div>
 
+    <script>
+        (() => {
+            const toggle = document.getElementById('portal-sidebar-toggle');
+            const sidebar = document.getElementById('portal-sidebar');
+            if (!toggle || !sidebar) return;
+
+            const collapsedClass = 'portal-sidebar-collapsed';
+            const setCollapsed = (collapsed) => {
+                document.body.classList.toggle(collapsedClass, collapsed);
+                toggle.setAttribute('aria-expanded', String(!collapsed));
+                toggle.title = collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng';
+                toggle.querySelector('i').className = `fa-solid ${collapsed ? 'fa-chevron-right' : 'fa-chevron-left'} text-xs`;
+                toggle.querySelector('.sr-only').textContent = toggle.title;
+                sidebar.querySelectorAll('a').forEach((link) => {
+                    link.title = collapsed ? link.textContent.trim() : '';
+                });
+            };
+
+            setCollapsed(localStorage.getItem('azmedia-sidebar-collapsed') === 'true');
+            toggle.addEventListener('click', () => {
+                const collapsed = !document.body.classList.contains(collapsedClass);
+                setCollapsed(collapsed);
+                localStorage.setItem('azmedia-sidebar-collapsed', String(collapsed));
+            });
+        })();
+    </script>
     @stack('scripts')
 </body>
 </html>

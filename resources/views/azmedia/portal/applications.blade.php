@@ -7,18 +7,18 @@
 <div class="space-y-6">
     <!-- Filters & Search Toolbar -->
     <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-        <form action="{{ route('azmedia.portal.applications') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <form action="{{ route('azmedia.portal.applications') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <!-- Search Keyword -->
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Tìm kiếm ứng viên:</label>
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Tên, Email, SĐT, Mã HS..."
+                <label for="application-search" class="block text-xs font-bold text-slate-700 mb-1">Tìm kiếm ứng viên:</label>
+                <input id="application-search" type="search" name="search" value="{{ request('search') }}" placeholder="Tên, email, SĐT, MSSV, mã hồ sơ…"
                        class="w-full text-xs rounded-xl border border-slate-200 py-2.5 px-3 focus:ring-2 focus:ring-brand-500 focus:outline-none">
             </div>
 
             <!-- Filter Status -->
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Trạng thái hồ sơ:</label>
-                <select name="status" class="w-full text-xs rounded-xl border border-slate-200 py-2.5 px-3 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                <label for="application-status" class="block text-xs font-bold text-slate-700 mb-1">Trạng thái hồ sơ:</label>
+                <select id="application-status" name="status" class="w-full text-xs rounded-xl border border-slate-200 py-2.5 px-3 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
                     <option value="all">Tất cả trạng thái</option>
                     <option value="applied" {{ request('status') == 'applied' ? 'selected' : '' }}>Mới nộp (Applied)</option>
                     <option value="screening" {{ request('status') == 'screening' ? 'selected' : '' }}>Duyệt CV (Screening)</option>
@@ -32,8 +32,8 @@
 
             <!-- Filter Position -->
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Vị trí tuyển dụng:</label>
-                <select name="position_id" class="w-full text-xs rounded-xl border border-slate-200 py-2.5 px-3 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                <label for="application-position" class="block text-xs font-bold text-slate-700 mb-1">Vị trí tuyển dụng:</label>
+                <select id="application-position" name="position_id" class="w-full text-xs rounded-xl border border-slate-200 py-2.5 px-3 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
                     <option value="all">Tất cả vị trí</option>
                     @foreach($positions as $p)
                         <option value="{{ $p->id }}" {{ request('position_id') == $p->id ? 'selected' : '' }}>{{ $p->title }}</option>
@@ -41,12 +41,22 @@
                 </select>
             </div>
 
+            <div>
+                <label for="application-university" class="block text-xs font-bold text-slate-700 mb-1">Trường học</label>
+                <select id="application-university" name="university" class="w-full text-xs rounded-xl border border-slate-200 py-2.5 px-3 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    <option value="all">Tất cả trường</option>
+                    @foreach($universities as $university)
+                        <option value="{{ $university }}" {{ request('university') === $university ? 'selected' : '' }}>{{ $university }}</option>
+                    @endforeach
+                </select>
+            </div>
+
             <!-- Actions -->
-            <div class="flex items-end gap-2">
-                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition">
+            <div class="flex flex-wrap justify-end gap-2 sm:col-span-2 xl:col-span-4">
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition">
                     <i class="fa-solid fa-filter mr-1"></i> Lọc hồ sơ
                 </button>
-                <a href="{{ route('azmedia.portal.applications') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 text-xs font-bold transition" title="Xóa lọc">
+                <a href="{{ route('azmedia.portal.applications') }}" class="px-3 py-2.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 text-xs font-bold transition" aria-label="Xóa bộ lọc" title="Xóa bộ lọc">
                     <i class="fa-solid fa-rotate-left"></i>
                 </a>
             </div>
@@ -57,68 +67,80 @@
     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="p-6 border-b border-slate-100 flex justify-between items-center">
             <h3 class="font-extrabold text-base text-slate-900">Danh Sách Ứng Viên Tuyển Dụng</h3>
-            <span class="text-xs text-slate-500">Hiển thị {{ $applications->count() }} hồ sơ</span>
+            <span class="text-xs text-slate-500">{{ $applications->total() }} hồ sơ</span>
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs text-slate-600">
-                <thead class="bg-slate-50 uppercase text-[10px] font-bold text-slate-400 tracking-wider">
+            <table class="w-full min-w-[1180px] border-collapse text-left text-xs text-slate-700">
+                <thead class="bg-lime-400 text-slate-950 uppercase text-[11px] font-black">
                     <tr>
-                        <th class="py-3.5 px-6">Mã HS</th>
-                        <th class="py-3.5 px-6">Họ và tên</th>
-                        <th class="py-3.5 px-6">Trường & Ngành</th>
-                        <th class="py-3.5 px-6">Vị trí nộp</th>
-                        <th class="py-3.5 px-6">Điểm Test</th>
-                        <th class="py-3.5 px-6">Trạng thái</th>
-                        <th class="py-3.5 px-6">Ngày nộp</th>
-                        <th class="py-3.5 px-6 text-right">Thao tác</th>
+                        <th class="border border-slate-500 py-3 px-3 text-center">STT</th>
+                        <th class="border border-slate-500 py-3 px-3">Họ và tên</th>
+                        <th class="border border-slate-500 py-3 px-3 text-center">Ngày sinh</th>
+                        <th class="border border-slate-500 py-3 px-3 text-center">Mã số sinh viên</th>
+                        <th class="border border-slate-500 py-3 px-3 text-center">Trạng thái</th>
+                        <th class="border border-slate-500 py-3 px-3">Ngành</th>
+                        <th class="border border-slate-500 py-3 px-3">Lớp</th>
+                        <th class="border border-slate-500 py-3 px-3">Trường</th>
+                        <th class="border border-slate-500 py-3 px-3">Email</th>
+                        <th class="border border-slate-500 py-3 px-3">Số điện thoại</th>
+                        <th class="border border-slate-500 py-3 px-3">Vị trí</th>
+                        <th class="border border-slate-500 py-3 px-3 text-center">Thao tác</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 font-medium">
-                    @forelse($applications as $app)
-                        @php $badge = $app->status_badge; @endphp
-                        <tr class="hover:bg-slate-50/80 transition">
-                            <td class="py-3.5 px-6 font-bold text-brand-600">
-                                {{ $app->application_code }}
-                            </td>
-                            <td class="py-3.5 px-6 font-bold text-slate-900">
+                <tbody class="font-medium">
+                    @forelse($applications as $index => $app)
+                        <tr class="odd:bg-white even:bg-slate-50 hover:bg-orange-50 transition">
+                            <td class="border border-slate-300 py-3 px-3 text-center">{{ $applications->firstItem() + $index }}</td>
+                            <td class="border border-slate-300 py-3 px-3 font-bold text-slate-950">
                                 <a href="{{ route('azmedia.portal.candidate.detail', $app->id) }}" class="hover:text-brand-600 transition">
                                     {{ $app->candidate->name }}
                                 </a>
-                                <div class="text-[10px] text-slate-400 font-normal">{{ $app->candidate->email }} • {{ $app->candidate->phone }}</div>
                             </td>
-                            <td class="py-3.5 px-6">
-                                <div class="text-slate-800 font-semibold">{{ $app->candidate->university }}</div>
-                                <div class="text-[10px] text-slate-400">{{ $app->candidate->major }}</div>
+                            <td class="border border-slate-300 py-3 px-3 text-center whitespace-nowrap">
+                                {{ $app->candidate->birth_date ? \Illuminate\Support\Carbon::parse($app->candidate->birth_date)->format('d/m/Y') : '—' }}
                             </td>
-                            <td class="py-3.5 px-6 max-w-xs truncate">
-                                {{ $app->position->title }}
+                            <td class="border border-slate-300 py-3 px-3 text-center whitespace-nowrap">
+                                {{ $app->candidate->student_code ?: '—' }}
                             </td>
-                            <td class="py-3.5 px-6">
-                                @if($app->testResult)
-                                    <span class="px-2 py-0.5 rounded font-black {{ $app->testResult->passed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
-                                        {{ $app->testResult->score }}/100
-                                    </span>
-                                @else
-                                    <span class="text-slate-400 italic">Chưa làm</span>
-                                @endif
-                            </td>
-                            <td class="py-3.5 px-6">
-                                <span class="px-2.5 py-1 rounded-md text-[11px] font-bold {{ $badge['class'] }}">
-                                    {{ $badge['label'] }}
+                            @php $badge = $app->status_badge; @endphp
+                            <td class="border border-slate-300 py-3 px-3 text-center whitespace-nowrap">
+                                <span class="inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-bold {{ $badge['class'] }}">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-current"></span>{{ $badge['label'] }}
                                 </span>
                             </td>
-                            <td class="py-3.5 px-6 text-slate-400">
-                                {{ $app->created_at->format('d/m/Y') }}
+                            <td class="border border-slate-300 py-3 px-3 whitespace-nowrap">
+                                {{ $app->candidate->major ?: '—' }}
                             </td>
-                            <td class="py-3.5 px-6 text-right space-x-2">
+                            <td class="border border-slate-300 py-3 px-3 whitespace-nowrap">
+                                {{ $app->candidate->class_name ?: '—' }}
+                            </td>
+                            <td class="border border-slate-300 py-3 px-3 whitespace-nowrap">
+                                {{ $app->candidate->university ?: '—' }}
+                            </td>
+                            <td class="border border-slate-300 py-3 px-3">
+                                @if($app->candidate->email)
+                                    <a href="mailto:{{ $app->candidate->email }}" class="break-all text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900">
+                                        {{ $app->candidate->email }}
+                                    </a>
+                                @else
+                                    —
+                                @endif
+                            </td>
+                            <td class="border border-slate-300 py-3 px-3 whitespace-nowrap">
+                                {{ $app->candidate->phone ?: '—' }}
+                            </td>
+                            <td class="border border-slate-300 py-3 px-3 whitespace-nowrap">
+                                {{ $app->position->title }}
+                            </td>
+                            <td class="border border-slate-300 py-3 px-3 text-center whitespace-nowrap">
                                 <a href="{{ route('azmedia.portal.candidate.cv', $app->id) }}" target="_blank"
                                    class="px-2.5 py-1.5 rounded-lg bg-orange-50 text-brand-700 hover:bg-orange-100 font-bold transition" title="Xem CV PDF">
                                     <i class="fa-solid fa-file-pdf"></i>
                                 </a>
                                 @if($app->testResult && $app->testResult->completed_at)
                                     <a href="{{ route('azmedia.portal.candidate.test.pdf', $app->id) }}" target="_blank"
-                                       class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold transition" title="Xem PDF Bài Test (Phần 1, 2, 3, 4)">
+                                       class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold transition" title="Xem PDF Bài Test (6 bài)">
                                         <i class="fa-solid fa-file-lines"></i>
                                     </a>
                                 @endif
@@ -130,7 +152,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="py-12 text-center text-slate-400 italic">
+                            <td colspan="12" class="border border-slate-300 py-12 text-center text-slate-400 italic">
                                 Không tìm thấy ứng viên nào phù hợp với điều kiện tìm kiếm.
                             </td>
                         </tr>
@@ -146,3 +168,104 @@
 </div>
 
 @endsection
+
+@push('styles')
+<style>
+    /* Applications workbench: keep the data model intact while making scan paths explicit. */
+    main { background: #f8fafc; }
+    main > .space-y-6 { max-width: 1600px; margin: 0 auto; }
+    main > .space-y-6 > .bg-white:first-child {
+        border-radius: 20px;
+        border-color: #e2e8f0;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, .055);
+    }
+    main > .space-y-6 > .bg-white:first-child form { gap: 14px; }
+    main > .space-y-6 > .bg-white:first-child label {
+        margin-bottom: 7px;
+        color: #475569;
+        font-size: 11px;
+        letter-spacing: .015em;
+    }
+    main > .space-y-6 > .bg-white:first-child input,
+    main > .space-y-6 > .bg-white:first-child select {
+        min-height: 44px;
+        border-radius: 12px;
+        border-color: #dbe3ee;
+        background: #f8fafc;
+        font-size: 13px;
+        color: #334155;
+    }
+    main > .space-y-6 > .bg-white:first-child input:focus,
+    main > .space-y-6 > .bg-white:first-child select:focus {
+        background: #fff;
+        border-color: #fb923c;
+        box-shadow: 0 0 0 4px rgba(251, 146, 60, .13);
+    }
+    main > .space-y-6 > .bg-white:first-child button {
+        min-height: 42px;
+        border-radius: 12px;
+        padding-left: 18px;
+        padding-right: 18px;
+        box-shadow: 0 6px 14px rgba(15, 23, 42, .12);
+    }
+    main > .space-y-6 > .bg-white:nth-child(2) {
+        overflow: hidden;
+        border-radius: 20px;
+        border-color: #e2e8f0;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, .055);
+    }
+    main > .space-y-6 > .bg-white:nth-child(2) > div:first-child {
+        min-height: 76px;
+        padding: 20px 24px;
+        border-color: #eef2f7;
+    }
+    main > .space-y-6 > .bg-white:nth-child(2) h3 {
+        font-size: 17px;
+        letter-spacing: -.025em;
+    }
+    main > .space-y-6 > .bg-white:nth-child(2) > div:first-child > span {
+        border-radius: 999px;
+        padding: 6px 10px;
+        background: #fff7ed;
+        color: #c2410c;
+        font-weight: 700;
+    }
+    main > .space-y-6 > .bg-white:nth-child(2) table { border-collapse: separate; border-spacing: 0; }
+    main > .space-y-6 > .bg-white:nth-child(2) thead { background: #f8fafc; color: #64748b; }
+    main > .space-y-6 > .bg-white:nth-child(2) th {
+        border: 0;
+        border-bottom: 1px solid #e2e8f0;
+        padding-top: 14px;
+        padding-bottom: 14px;
+        font-size: 10px;
+        letter-spacing: .055em;
+    }
+    main > .space-y-6 > .bg-white:nth-child(2) td {
+        border: 0;
+        border-bottom: 1px solid #edf1f5;
+        padding-top: 15px;
+        padding-bottom: 15px;
+        color: #475569;
+        vertical-align: middle;
+    }
+    main > .space-y-6 > .bg-white:nth-child(2) tbody tr { background: #fff !important; }
+    main > .space-y-6 > .bg-white:nth-child(2) tbody tr:hover { background: #fffaf5 !important; }
+    main > .space-y-6 > .bg-white:nth-child(2) tbody tr:last-child td { border-bottom: 0; }
+    main > .space-y-6 > .bg-white:nth-child(2) td:nth-child(2) { color: #0f172a; }
+    main > .space-y-6 > .bg-white:nth-child(2) td a { text-underline-offset: 3px; }
+    main > .space-y-6 > .bg-white:nth-child(2) td:last-child a:last-child {
+        border-radius: 9px;
+        padding: 8px 12px;
+        box-shadow: 0 3px 8px rgba(15, 23, 42, .08);
+    }
+    main > .space-y-6 > .bg-white:nth-child(2) > div:last-child { border-color: #eef2f7; }
+    @media (max-width: 767px) {
+        main > .space-y-6 > .bg-white:first-child,
+        main > .space-y-6 > .bg-white:nth-child(2) { border-radius: 16px; }
+        main > .space-y-6 > .bg-white:first-child { padding: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        main *, main *::before, main *::after { transition-duration: .01ms !important; }
+    }
+</style>
+@endpush

@@ -162,7 +162,7 @@
             <!-- Details Section -->
             <div class="p-6 sm:p-10 space-y-8">
                 <!-- Case 1: Cần làm bài test Online -->
-                @if(in_array($application->status, ['test_sent', 'screening']))
+                @if($application->testEligible() && !optional($application->testResult)->completed_at)
                     <div class="p-6 rounded-2xl bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-200 flex flex-col sm:flex-row items-center justify-between gap-4">
                         <div class="flex items-center gap-4">
                             <div class="w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xl font-bold">
@@ -202,7 +202,7 @@
                 </div>
 
                 <!-- Case 2: Đã làm xong Test (Hiển thị kết quả) -->
-                @if($application->testResult)
+                @if($application->testEligible() && optional($application->testResult)->completed_at)
                     <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200">
                         <h4 class="font-bold text-sm text-slate-800 mb-3 flex items-center gap-2">
                             <i class="fa-solid fa-square-poll-vertical text-brand-600"></i> Kết Quả Bài Test Năng Lực Online

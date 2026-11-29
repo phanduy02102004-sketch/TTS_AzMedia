@@ -9,17 +9,17 @@
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
         <div class="flex items-center gap-3">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                <i class="fa-solid fa-circle-check text-emerald-600"></i> Tự Động Duyệt CV Đang Bật
+                <i class="fa-solid fa-circle-check text-emerald-600"></i> Hồ sơ chờ quản trị viên duyệt
             </span>
             <span class="text-xs text-slate-600 font-medium hidden md:inline">
-                TTS nộp đơn sẽ được <strong>tự động duyệt qua Bước 1 & 2</strong>, nhận email chứa link làm bài Test Online ngay!
+                Hồ sơ dùng quyền mặc định sẽ mở chức năng sau khi được duyệt.
             </span>
         </div>
         <div class="flex items-center gap-2">
             <form action="{{ route('azmedia.portal.candidates.auto.approve') }}" method="POST" onsubmit="return confirm('Bạn có chắc chắn muốn TỰ ĐỘNG DUYỆT toàn bộ hồ sơ đang ở bước Nộp đơn & Duyệt CV sang Bài Test và gửi email?');">
                 @csrf
                 <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white gradient-brand shadow hover:shadow-md transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-bolt"></i> Tự Động Duyệt Sang Bài Test
+                    <i class="fa-solid fa-bolt"></i> Duyệt tất cả hồ sơ đang chờ
                 </button>
             </form>
             <a href="{{ route('azmedia.portal.applications') }}" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
@@ -30,7 +30,8 @@
 
     <!-- Kanban Board Grid (Horizontal Scrollable) -->
     <div class="flex gap-5 overflow-x-auto pb-6 items-start">
-        @foreach($columns as $colKey => $column)
+        @foreach(['applied', 'screening', 'interviewing', 'test_sent', 'active', 'completed', 'ended', 'rejected'] as $colKey)
+            @php $column = $columns[$colKey]; @endphp
             <div class="w-80 flex-shrink-0 bg-slate-200/70 rounded-2xl p-4 flex flex-col max-h-[calc(100vh-210px)] border border-slate-300/60">
                 <!-- Column Header -->
                 <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-300">
@@ -98,15 +99,15 @@
 
                                 <!-- Move Stage Dropdown / Quick Buttons -->
                                 <div class="flex items-center gap-1">
-                                    @if($colKey === 'applied')
+                                    @if($item->status === 'applied')
                                         <form action="{{ route('azmedia.portal.candidate.status', $item->id) }}" method="POST">
                                             @csrf
                                             <input type="hidden" name="status" value="screening">
-                                            <button type="submit" class="px-2 py-1 rounded-md text-[10px] font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-sm" title="Duyệt CV">
-                                                Duyệt CV
+                                            <button type="submit" class="px-2 py-1 rounded-md text-[10px] font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-sm" title="Chuyển hồ sơ sang chờ duyệt">
+                                                Chờ duyệt
                                             </button>
                                         </form>
-                                    @elseif($colKey === 'screening')
+                                    @elseif($item->status === 'screening')
                                         <form action="{{ route('azmedia.portal.candidate.status', $item->id) }}" method="POST">
                                             @csrf
                                             <input type="hidden" name="status" value="test_sent">
@@ -114,11 +115,11 @@
                                                 Gửi Test
                                             </button>
                                         </form>
-                                    @elseif($colKey === 'test_sent')
+                                    @elseif(in_array($item->status, ['test_sent', 'tested'], true))
                                         <a href="{{ route('azmedia.portal.candidate.detail', $item->id) }}#schedule" class="px-2 py-1 rounded-md text-[10px] font-bold bg-orange-600 hover:bg-orange-700 text-white shadow-sm" title="Lên lịch Phỏng vấn">
                                             Lên lịch PV
                                         </a>
-                                    @elseif($colKey === 'interviewing')
+                                    @elseif($item->status === 'interviewing')
                                         <form action="{{ route('azmedia.portal.candidate.status', $item->id) }}" method="POST">
                                             @csrf
                                             <input type="hidden" name="status" value="offered">
@@ -128,7 +129,7 @@
                                         </form>
                                     @endif
 
-                                    @if($colKey !== 'rejected' && $colKey !== 'offered')
+                                    @if(in_array($colKey, ['applied', 'screening', 'test_sent', 'interviewing'], true))
                                         <form action="{{ route('azmedia.portal.candidate.status', $item->id) }}" method="POST" onsubmit="return confirm('Từ chối hồ sơ này và gửi thư cảm ơn?');">
                                             @csrf
                                             <input type="hidden" name="status" value="rejected">

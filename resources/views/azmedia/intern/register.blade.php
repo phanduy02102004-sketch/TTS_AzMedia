@@ -8,19 +8,22 @@
 
         <!-- Card Form Đăng Ký -->
         <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200 space-y-6">
-            <form action="{{ route('azmedia.intern.register.submit') }}" method="POST" class="space-y-4">
+            <form id="intern-registration-form" action="{{ route('azmedia.intern.register.submit') }}" method="POST" class="space-y-4" novalidate>
                 @csrf
                 <input type="hidden" name="redirect" value="{{ $redirectUrl }}">
 
                 <h1 class="mb-4 text-center text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                    Đăng Ký Tài Khoản Mới
+                    {{ !empty($suggestedCode) || !empty($prefill) ? 'Kích hoạt tài khoản TTS' : 'Đăng ký tài khoản mới' }}
                 </h1>
+                @if(!empty($prefill))
+                    <p class="text-center text-sm text-slate-600">Thông tin từ hồ sơ vừa nộp đã được điền sẵn. Bạn hãy kiểm tra lại và đặt mật khẩu.</p>
+                @endif
 
                 <!-- Họ và tên -->
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Họ và tên của bạn <span class="text-rose-500">*</span></label>
                     <input type="text" name="name" required
-                           value="{{ old('name') }}"
+                           value="{{ old('name', $prefill['name'] ?? '') }}"
                            placeholder="vd: Nguyễn Thị Thanh Hằng"
                            class="w-full px-4 py-3 rounded-2xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
                 </div>
@@ -29,7 +32,7 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Ngày tháng năm sinh <span class="text-rose-500">*</span></label>
                     <input type="date" name="birth_date" required
-                           value="{{ old('birth_date') }}"
+                           value="{{ old('birth_date', $prefill['birth_date'] ?? '') }}"
                            max="{{ date('Y-m-d') }}"
                            class="w-full px-4 py-3 rounded-2xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none text-slate-700 font-medium">
                 </div>
@@ -51,7 +54,7 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Số điện thoại <span class="text-rose-500">*</span></label>
                         <input type="text" name="phone" required
-                               value="{{ old('phone') }}"
+                               value="{{ old('phone', $prefill['phone'] ?? '') }}"
                                placeholder="vd: 0843619219"
                                class="w-full px-4 py-3 rounded-2xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
                     </div>
@@ -59,7 +62,7 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Mã số sinh viên (MSSV)</label>
                         <input type="text" name="student_code"
-                               value="{{ old('student_code', old('application_code', $suggestedCode)) }}"
+                               value="{{ old('student_code') }}"
                                placeholder="vd: 24C0682"
                                class="w-full px-4 py-3 rounded-2xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none font-mono">
                     </div>
@@ -103,3 +106,75 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+(() => {
+    const form = document.getElementById('intern-registration-form');
+    if (!form) return;
+
+    const serverErrors = @json($errors->messages());
+    const fields = ['name', 'birth_date', 'email', 'phone', 'student_code', 'password', 'password_confirmation'];
+    const validators = {
+        name: value => !value.trim() ? 'Vui lòng nhập họ và tên.' : value.trim().length < 2 ? 'Họ và tên phải có ít nhất 2 ký tự.' : '',
+        birth_date: value => !value ? 'Vui lòng chọn ngày sinh.' : value > new Date().toISOString().slice(0, 10) ? 'Ngày sinh không thể ở tương lai.' : '',
+        email: value => !value.trim() ? 'Vui lòng nhập địa chỉ email.' : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) ? 'Email không đúng định dạng.' : '',
+        phone: value => !value.trim() ? 'Vui lòng nhập số điện thoại.' : !/^(?:\+84|0)(?:3|5|7|8|9)\d{8}$/.test(value.replace(/[\s.-]/g, '')) ? 'Số điện thoại cần có 10 số và bắt đầu bằng 03, 05, 07, 08 hoặc 09.' : '',
+        student_code: value => value && !/^[A-Za-z0-9-]+$/.test(value) ? 'MSSV chỉ được gồm chữ cái, số và dấu gạch ngang.' : '',
+        password: value => !value ? 'Vui lòng nhập mật khẩu.' : value.length < 6 ? 'Mật khẩu phải có ít nhất 6 ký tự.' : '',
+        password_confirmation: value => !value ? 'Vui lòng xác nhận mật khẩu.' : value !== form.elements.password.value ? 'Xác nhận mật khẩu không trùng khớp.' : '',
+    };
+
+    function errorElement(input) {
+        let error = document.getElementById(`${input.name}-error`);
+        if (!error) {
+            error = document.createElement('p');
+            error.id = `${input.name}-error`;
+            error.className = 'mt-1 min-h-4 text-xs font-medium text-rose-600';
+            error.setAttribute('role', 'alert');
+            input.parentElement.append(error);
+            input.setAttribute('aria-describedby', error.id);
+        }
+        return error;
+    }
+
+    function showError(input, message) {
+        const error = errorElement(input);
+        input.setCustomValidity(message);
+        input.setAttribute('aria-invalid', message ? 'true' : 'false');
+        input.classList.toggle('border-rose-500', Boolean(message));
+        input.classList.toggle('border-slate-300', !message);
+        error.textContent = message;
+        return !message;
+    }
+
+    function validate(name) {
+        const input = form.elements[name];
+        return showError(input, validators[name](input.value));
+    }
+
+    fields.forEach(name => {
+        const input = form.elements[name];
+        const initialError = serverErrors[name]?.[0] || '';
+        if (initialError) showError(input, initialError);
+        input.addEventListener('blur', () => validate(name));
+        input.addEventListener('input', () => {
+            validate(name);
+            if (name === 'password') validate('password_confirmation');
+        });
+    });
+
+    form.addEventListener('submit', event => {
+        const valid = fields.map(validate).every(Boolean);
+        if (!valid) {
+            event.preventDefault();
+            form.querySelector('[aria-invalid="true"]').focus();
+            return;
+        }
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang kích hoạt tài khoản…';
+    });
+})();
+</script>
+@endpush

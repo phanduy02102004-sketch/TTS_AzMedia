@@ -690,15 +690,25 @@
             <!-- Trường học -->
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Trường Đại học / Cao đẳng / Trung cấp / Nghề <span class="text-rose-500">*</span></label>
-                <input list="universities_list" name="university" required value="{{ old('university', $candidate->university ?? '') }}" placeholder="Chọn hoặc nhập tên trường"
-                       class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-brand-500 focus:outline-none">
-                <datalist id="universities_list">
-                    @foreach($careerCatalog['institutions'] as $institutionType => $institutions)
-                        @foreach($institutions as $institution)
-                            <option value="{{ $institution }}">
+                <div class="relative" data-university-combobox>
+                    <input id="university_input" name="university" required autocomplete="off"
+                           value="{{ old('university', $candidate->university ?? '') }}"
+                           placeholder="Chọn hoặc nhập tên trường"
+                           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="universities_list"
+                           class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 py-2.5 px-3 pr-9 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    <i class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs" aria-hidden="true"></i>
+                    <ul id="universities_list" role="listbox"
+                        class="hidden absolute z-[60] left-0 right-0 mt-1 max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                        @foreach($careerCatalog['institutions'] as $institutionType => $institutions)
+                            @foreach($institutions as $institution)
+                                <li role="option" data-value="{{ $institution }}"
+                                    class="university-option cursor-pointer rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-700 hover:bg-brand-50 hover:text-brand-700">
+                                    {{ $institution }}
+                                </li>
+                            @endforeach
                         @endforeach
-                    @endforeach
-                </datalist>
+                    </ul>
+                </div>
             </div>
 
             <!-- Ngành học & Ca làm việc -->
@@ -723,6 +733,12 @@
                         <option value="Năm 4" {{ old('academic_year', $candidate->academic_year ?? 'Năm 3') === 'Năm 4' ? 'selected' : '' }}>Năm 4</option>
                         <option value="Mới tốt nghiệp" {{ old('academic_year', $candidate->academic_year ?? 'Năm 3') === 'Mới tốt nghiệp' ? 'selected' : '' }}>Mới tốt nghiệp</option>
                     </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Lớp</label>
+                    <input type="text" name="class_name" value="{{ old('class_name', $candidate->class_name ?? '') }}"
+                           placeholder="VD: 24CNTT1A"
+                           class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 py-2.5 px-3 bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Ca thực tập dự kiến <span class="text-rose-500">*</span></label>
@@ -790,6 +806,65 @@
 
 @push('scripts')
 <script>
+    function initUniversityComboboxes() {
+        document.querySelectorAll('[data-university-combobox]').forEach(wrapper => {
+            const input = wrapper.querySelector('input[role="combobox"]');
+            const list = wrapper.querySelector('[role="listbox"]');
+            if (!input || !list) return;
+
+            const options = Array.from(list.querySelectorAll('[role="option"]'));
+
+            const setOpen = open => {
+                list.classList.toggle('hidden', !open);
+                input.setAttribute('aria-expanded', open ? 'true' : 'false');
+            };
+
+            const filterOptions = () => {
+                const query = input.value.trim().toLocaleLowerCase('vi');
+                let visibleCount = 0;
+                options.forEach(option => {
+                    const matches = !query || option.dataset.value.toLocaleLowerCase('vi').includes(query);
+                    option.classList.toggle('hidden', !matches);
+                    if (matches) visibleCount++;
+                });
+                setOpen(true);
+                if (!visibleCount) setOpen(false);
+            };
+
+            input.addEventListener('focus', filterOptions);
+            input.addEventListener('input', filterOptions);
+
+            input.addEventListener('keydown', event => {
+                if (event.key === 'Escape') {
+                    setOpen(false);
+                    return;
+                }
+                if (event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    filterOptions();
+                    const firstVisible = options.find(option => !option.classList.contains('hidden'));
+                    firstVisible?.focus();
+                }
+            });
+
+            options.forEach(option => {
+                option.setAttribute('tabindex', '-1');
+                option.addEventListener('mousedown', event => {
+                    event.preventDefault();
+                    input.value = option.dataset.value;
+                    setOpen(false);
+                    input.focus();
+                });
+            });
+
+            document.addEventListener('click', event => {
+                if (!wrapper.contains(event.target)) setOpen(false);
+            });
+        });
+    }
+
+    initUniversityComboboxes();
+
     if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const observer = new IntersectionObserver(entries => {
             for (const entry of entries) {

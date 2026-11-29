@@ -148,15 +148,25 @@
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Trường Đại học / Cao đẳng / Trung cấp / Nghề <span class="text-rose-500">*</span></label>
-                        <input list="uni_list_detail" name="university" required value="{{ old('university', $candidate->university ?? '') }}" placeholder="VD: Cao đẳng Đà Nẵng (DNC)"
-                               class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-brand-500 focus:outline-none">
-                        <datalist id="uni_list_detail">
-                            @foreach($careerCatalog['institutions'] as $institutionType => $institutions)
-                                @foreach($institutions as $institution)
-                                    <option value="{{ $institution }}">
+                        <div class="relative" data-university-combobox>
+                            <input id="detail_university_input" name="university" required autocomplete="off"
+                                   value="{{ old('university', $candidate->university ?? '') }}"
+                                   placeholder="VD: Cao đẳng Đà Nẵng (DNC)"
+                                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="uni_list_detail"
+                                   class="w-full text-xs sm:text-sm rounded-xl border border-slate-300 py-2.5 px-3 pr-9 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                            <i class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs" aria-hidden="true"></i>
+                            <ul id="uni_list_detail" role="listbox"
+                                class="hidden absolute z-[60] left-0 right-0 mt-1 max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                                @foreach($careerCatalog['institutions'] as $institutionType => $institutions)
+                                    @foreach($institutions as $institution)
+                                        <li role="option" data-value="{{ $institution }}"
+                                            class="university-option cursor-pointer rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-700 hover:bg-brand-50 hover:text-brand-700">
+                                            {{ $institution }}
+                                        </li>
+                                    @endforeach
                                 @endforeach
-                            @endforeach
-                        </datalist>
+                            </ul>
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -220,6 +230,62 @@
 
 @push('scripts')
 <script>
+    function initUniversityComboboxes() {
+        document.querySelectorAll('[data-university-combobox]').forEach(wrapper => {
+            const input = wrapper.querySelector('input[role="combobox"]');
+            const list = wrapper.querySelector('[role="listbox"]');
+            if (!input || !list) return;
+
+            const options = Array.from(list.querySelectorAll('[role="option"]'));
+
+            const setOpen = open => {
+                list.classList.toggle('hidden', !open);
+                input.setAttribute('aria-expanded', open ? 'true' : 'false');
+            };
+
+            const filterOptions = () => {
+                const query = input.value.trim().toLocaleLowerCase('vi');
+                let visibleCount = 0;
+                options.forEach(option => {
+                    const matches = !query || option.dataset.value.toLocaleLowerCase('vi').includes(query);
+                    option.classList.toggle('hidden', !matches);
+                    if (matches) visibleCount++;
+                });
+                setOpen(visibleCount > 0);
+            };
+
+            input.addEventListener('focus', filterOptions);
+            input.addEventListener('input', filterOptions);
+            input.addEventListener('keydown', event => {
+                if (event.key === 'Escape') {
+                    setOpen(false);
+                    return;
+                }
+                if (event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    filterOptions();
+                    options.find(option => !option.classList.contains('hidden'))?.focus();
+                }
+            });
+
+            options.forEach(option => {
+                option.setAttribute('tabindex', '-1');
+                option.addEventListener('mousedown', event => {
+                    event.preventDefault();
+                    input.value = option.dataset.value;
+                    setOpen(false);
+                    input.focus();
+                });
+            });
+
+            document.addEventListener('click', event => {
+                if (!wrapper.contains(event.target)) setOpen(false);
+            });
+        });
+    }
+
+    initUniversityComboboxes();
+
     function handleSubmitDetail(form) {
         const btn = document.getElementById('btnSubmitDetail');
         const icon = document.getElementById('btnDetailIcon');

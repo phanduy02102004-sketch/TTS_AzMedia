@@ -5,6 +5,7 @@ namespace App\Http\Controllers\AZMedia;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use App\Models\InternshipPosition;
 use App\Models\Candidate;
 use App\Models\Application;
@@ -59,11 +60,18 @@ class AZMediaApiController extends Controller
      */
     public function submitApply(Request $request)
     {
+        $request->merge([
+            'email' => strtolower(trim((string) $request->input('email', ''))),
+            'phone' => preg_replace('/[\s.-]+/', '', trim((string) $request->input('phone', ''))),
+        ]);
+
+        $existingCandidate = Candidate::where('email', $request->input('email'))->first();
+
         $request->validate([
             'position_id' => 'required|exists:internship_positions,id',
             'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255',
-            'phone' => 'required|string',
+            'email' => ['required', 'email', 'max:255', Rule::unique('candidates', 'email')->ignore(optional($existingCandidate)->id)],
+            'phone' => ['required', 'string', Rule::unique('candidates', 'phone')->ignore(optional($existingCandidate)->id)],
             'university' => 'required|string',
             'major' => 'required|string',
             'working_shift' => 'required|string',
@@ -110,8 +118,8 @@ class AZMediaApiController extends Controller
             'cv_path' => $cvPath,
             'cv_filename' => $originalName,
             'cover_letter' => $request->cover_letter ?? null,
-            'status' => 'test_sent', // Tự động duyệt CV
-            'stage_step' => 3,
+            'status' => 'applied',
+            'stage_step' => 1,
         ]);
 
         return response()->json([
@@ -157,6 +165,7 @@ class AZMediaApiController extends Controller
             ->where('application_code', $code)
             ->firstOrFail();
 
+        abort_unless((int) session('intern_user.id') === (int) $application->candidate_id && $application->testEligible(true), 403);
         $category = $application->position->category ?? 'general';
         $specific = TestQuestion::where('position_category', $category)->get();
         $general = TestQuestion::where('position_category', 'general')->get();

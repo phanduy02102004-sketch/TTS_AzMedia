@@ -31,6 +31,16 @@ class Candidate extends Model
         return $this->hasMany(InternGraduation::class, 'candidate_id');
     }
 
+    public function attendancePeriods()
+    {
+        return $this->hasMany(InternAttendancePeriod::class);
+    }
+
+    public function attendances()
+    {
+        return $this->hasMany(InternAttendance::class);
+    }
+
     public function latestGraduation()
     {
         return $this->hasOne(InternGraduation::class, 'candidate_id')->latestOfMany();
