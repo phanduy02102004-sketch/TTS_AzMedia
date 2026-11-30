@@ -584,7 +584,7 @@
                                         Mục 1: Khảo Sát
                                         <i class="fa-solid fa-circle-check text-emerald-500"></i>
                                     </h3>
-                                    <p class="text-xs text-slate-500">Hoàn thành 2 link khảo sát và nộp ảnh minh chứng vào Google Drive</p>
+                                    <p class="text-xs text-slate-500">Hoàn thành 2 link khảo sát và nộp ảnh minh chứng vào Google Drive. Có thể nén ảnh trước khi tải lên để giảm dung lượng.</p>
                                 </div>
                             </div>
                             <a href="{{ $config['survey_intro_link'] }}" target="_blank" class="text-xs text-brand-600 hover:text-brand-800 font-semibold flex items-center gap-1">
@@ -825,7 +825,7 @@
                                     </div>
                                 </label>
                                 <input type="url" name="video_link" value="{{ $graduation->video_link ?? '' }}"
-                                       placeholder="Dán link Drive video của bạn..."
+                                       placeholder="Dán link video Google Drive, TikTok, YouTube..."
                                        class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono focus:ring-2 focus:ring-brand-500 focus:outline-none">
                             </div>
                         </div>
@@ -841,98 +841,48 @@
                                 </a>
                             </div>
 
-                            <!-- Danh sách 5 kênh -->
+                            <p class="text-xs text-slate-600">Dán link ảnh, thư mục Drive hoặc bài đăng cho từng kênh rồi bấm nộp ngay tại kênh đó. Có thể nén ảnh trước khi tải lên Drive.</p>
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                                <!-- Kênh 1: GG Maps Chiến Thắng Bằng Tốc Độ -->
-                                <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-                                    <label class="flex items-start gap-2.5 cursor-pointer">
-                                        <input type="checkbox" name="review_map1" value="1" {{ $graduation->review_map1 ? 'checked' : '' }}
-                                               class="mt-0.5 w-4 h-4 rounded text-brand-600 focus:ring-brand-500">
-                                        <div>
-                                            <div class="text-xs font-extrabold text-slate-800">Google Maps 1:</div>
-                                            <div class="text-xs text-slate-600 font-semibold">{{ $config['review_channels']['map1']['name'] }}</div>
+                                @foreach($config['review_channels'] as $channelKey => $channel)
+                                    <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
+                                        <label class="flex items-start gap-2.5 cursor-pointer">
+                                            <input type="checkbox" name="review_{{ $channelKey }}" value="1"
+                                                   {{ old('review_' . $channelKey, $graduation->{'review_' . $channelKey}) ? 'checked' : '' }}
+                                                   class="mt-0.5 w-4 h-4 rounded text-brand-600 focus:ring-brand-500">
+                                            <span class="text-xs font-extrabold text-slate-800">{{ $channel['type'] }}: <span class="block font-semibold text-slate-600">{{ $channel['name'] }}</span></span>
+                                        </label>
+                                        <a href="{{ $channel['link'] }}" target="_blank" rel="noopener noreferrer"
+                                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white text-brand-700 text-xs font-bold border border-slate-200 hover:bg-orange-50">
+                                            <i class="{{ $channel['icon'] }}"></i> Mở kênh đánh giá
+                                        </a>
+                                        <div class="space-y-2">
+                                            <label for="review-evidence-{{ $channelKey }}" class="block text-xs font-bold text-slate-800">Link minh chứng kênh này</label>
+                                            <input id="review-evidence-{{ $channelKey }}" type="url" name="review_evidence_links[{{ $channelKey }}]"
+                                                   value="{{ old('review_evidence_links.' . $channelKey, data_get($graduation->review_evidence_links, $channelKey)) }}"
+                                                   placeholder="https://drive.google.com/..."
+                                                   @error('review_evidence_links.' . $channelKey) aria-invalid="true" aria-describedby="review-error-{{ $channelKey }}" @enderror
+                                                   class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs text-slate-800 placeholder:text-slate-500 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                                            @error('review_evidence_links.' . $channelKey)
+                                                <p id="review-error-{{ $channelKey }}" class="text-xs text-rose-700" role="alert">{{ $message }}</p>
+                                            @enderror
+                                            <button type="submit" name="review_channel" value="{{ $channelKey }}" formnovalidate
+                                                    class="w-full px-3 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                                                {{ data_get($graduation->review_evidence_links, $channelKey) ? 'Cập nhật minh chứng' : 'Nộp minh chứng' }}
+                                            </button>
+                                            @if(data_get($graduation->review_evidence_links, $channelKey))
+                                                <a href="{{ data_get($graduation->review_evidence_links, $channelKey) }}" target="_blank" rel="noopener noreferrer" class="inline-flex text-xs font-bold text-brand-700 hover:underline">Xem minh chứng đã nộp</a>
+                                            @endif
                                         </div>
-                                    </label>
-                                    <a href="{{ $config['review_channels']['map1']['link'] }}" target="_blank"
-                                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200 hover:bg-emerald-100 transition">
-                                        <i class="fa-solid fa-location-dot"></i> Mở Maps Đánh Giá
-                                    </a>
-                                </div>
-
-                                <!-- Kênh 2: GG Maps Văn Phòng AZ Media -->
-                                <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-                                    <label class="flex items-start gap-2.5 cursor-pointer">
-                                        <input type="checkbox" name="review_map2" value="1" {{ $graduation->review_map2 ? 'checked' : '' }}
-                                               class="mt-0.5 w-4 h-4 rounded text-brand-600 focus:ring-brand-500">
-                                        <div>
-                                            <div class="text-xs font-extrabold text-slate-800">Google Maps 2:</div>
-                                            <div class="text-xs text-slate-600 font-semibold">{{ $config['review_channels']['map2']['name'] }}</div>
-                                        </div>
-                                    </label>
-                                    <a href="{{ $config['review_channels']['map2']['link'] }}" target="_blank"
-                                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-[11px] font-bold border border-blue-200 hover:bg-blue-100 transition">
-                                        <i class="fa-solid fa-map-pin"></i> Mở Maps Đánh Giá
-                                    </a>
-                                </div>
-
-                                <!-- Kênh 3: Fanpage AZ HOMES -->
-                                <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-                                    <label class="flex items-start gap-2.5 cursor-pointer">
-                                        <input type="checkbox" name="review_page_homes" value="1" {{ $graduation->review_page_homes ? 'checked' : '' }}
-                                               class="mt-0.5 w-4 h-4 rounded text-brand-600 focus:ring-brand-500">
-                                        <div>
-                                            <div class="text-xs font-extrabold text-slate-800">Fanpage 1:</div>
-                                            <div class="text-xs text-slate-600 font-semibold">{{ $config['review_channels']['page_homes']['name'] }}</div>
-                                        </div>
-                                    </label>
-                                    <a href="{{ $config['review_channels']['page_homes']['link'] }}" target="_blank"
-                                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-[11px] font-bold border border-indigo-200 hover:bg-indigo-100 transition">
-                                        <i class="fa-brands fa-facebook"></i> Mở Fanpage Đánh Giá
-                                    </a>
-                                </div>
-
-                                <!-- Kênh 4: Fanpage AZ MEDIA -->
-                                <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
-                                    <label class="flex items-start gap-2.5 cursor-pointer">
-                                        <input type="checkbox" name="review_page_media" value="1" {{ $graduation->review_page_media ? 'checked' : '' }}
-                                               class="mt-0.5 w-4 h-4 rounded text-brand-600 focus:ring-brand-500">
-                                        <div>
-                                            <div class="text-xs font-extrabold text-slate-800">Fanpage 2:</div>
-                                            <div class="text-xs text-slate-600 font-semibold">{{ $config['review_channels']['page_media']['name'] }}</div>
-                                        </div>
-                                    </label>
-                                    <a href="{{ $config['review_channels']['page_media']['link'] }}" target="_blank"
-                                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 text-sky-700 text-[11px] font-bold border border-sky-200 hover:bg-sky-100 transition">
-                                        <i class="fa-brands fa-facebook"></i> Mở Fanpage Đánh Giá
-                                    </a>
-                                </div>
-
-                                <!-- Kênh 5: Fanpage AZ Media HR -->
-                                <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2 sm:col-span-2 lg:col-span-1">
-                                    <label class="flex items-start gap-2.5 cursor-pointer">
-                                        <input type="checkbox" name="review_page_hr" value="1" {{ $graduation->review_page_hr ? 'checked' : '' }}
-                                               class="mt-0.5 w-4 h-4 rounded text-brand-600 focus:ring-brand-500">
-                                        <div>
-                                            <div class="text-xs font-extrabold text-slate-800">Fanpage 3:</div>
-                                            <div class="text-xs text-slate-600 font-semibold">{{ $config['review_channels']['page_hr']['name'] }}</div>
-                                        </div>
-                                    </label>
-                                    <a href="{{ $config['review_channels']['page_hr']['link'] }}" target="_blank"
-                                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 text-orange-700 text-[11px] font-bold border border-orange-200 hover:bg-orange-100 transition">
-                                        <i class="fa-brands fa-facebook"></i> Mở Fanpage Đánh Giá
-                                    </a>
-                                </div>
+                                    </div>
+                                @endforeach
                             </div>
-
-                            <!-- Ô nhập link nộp minh chứng ảnh review -->
-                            <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
-                                <label class="block text-xs font-bold text-amber-900">
-                                    <i class="fa-solid fa-camera mr-1"></i> Link Folder Drive chứa ảnh chụp màn hình đánh giá đủ 5 kênh:
-                                </label>
-                                <input type="url" name="review_proof_link" value="{{ $graduation->review_proof_link ?? '' }}"
-                                       placeholder="Dán link Google Drive chứa ảnh minh chứng review 5 kênh của bạn..."
-                                       class="w-full px-4 py-2.5 rounded-xl border border-amber-300 bg-white text-xs font-mono focus:ring-2 focus:ring-brand-500 focus:outline-none">
-                            </div>
+                            @if($graduation->review_proof_link)
+                                <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                                    Minh chứng chung đã nộp trước đây:
+                                    <a href="{{ $graduation->review_proof_link }}" target="_blank" rel="noopener noreferrer" class="font-bold underline">Xem link cũ</a>.
+                                    Các bài nộp mới được lưu riêng tại từng kênh phía trên.
+                                </div>
+                            @endif
 
                             <!-- Ảnh mẫu ví dụ đánh giá thực tế (Mô phỏng như ảnh 5) -->
                             <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">

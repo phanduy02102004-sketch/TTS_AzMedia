@@ -283,7 +283,10 @@ class InternGraduationController extends Controller
             return redirect()->route('azmedia.intern.login')->with('error', 'Vui lòng đăng nhập tài khoản thực tập sinh.');
         }
 
-        $request->validate([
+        $channels = ['map1', 'map2', 'page_homes', 'page_media', 'page_hr'];
+        $request->validate(['review_channel' => 'nullable|in:' . implode(',', $channels)]);
+        $reviewChannel = $request->input('review_channel');
+        $rules = [
             'graduation_code' => 'required|string',
             'survey_proof_link' => ['nullable', 'url', 'max:2048', 'regex:/^https?:\/\//i'],
             'report_draft_link' => ['nullable', 'url', 'max:2048', 'regex:/^https?:\/\//i'],
@@ -291,6 +294,17 @@ class InternGraduationController extends Controller
             'word_report_link' => ['nullable', 'url', 'max:2048', 'regex:/^https?:\/\//i'],
             'video_link' => ['nullable', 'url', 'max:2048', 'regex:/^https?:\/\//i'],
             'review_proof_link' => ['nullable', 'url', 'max:2048', 'regex:/^https?:\/\//i'],
+            'review_evidence_links' => 'nullable|array',
+        ];
+        if ($reviewChannel) {
+            $rules = ['graduation_code' => 'required|string', 'review_evidence_links' => 'required|array'];
+        }
+        foreach ($reviewChannel ? [$reviewChannel] : $channels as $channel) {
+            $rules["review_evidence_links.{$channel}"] = [$reviewChannel ? 'required' : 'nullable', 'url', 'max:2048', 'regex:/^https?:\/\//i'];
+        }
+        $request->validate($rules, [
+            'review_evidence_links.*.required' => 'Vui lòng dán link minh chứng của kênh này trước khi nộp.',
+            'review_evidence_links.*.url' => 'Link minh chứng chưa hợp lệ. Vui lòng dán đầy đủ đường dẫn https://...',
         ]);
 
         $graduation = $this->findInternGraduation($request->graduation_code);
@@ -298,6 +312,29 @@ class InternGraduationController extends Controller
         if ($graduation->completion_confirmed_at && $graduation->status !== 'needs_update') {
             return back()->with('error', 'Hồ sơ đã được ký xác nhận kết thúc. Vui lòng liên hệ Ban Điều Hành nếu cần điều chỉnh.');
         }
+
+        if ($reviewChannel) {
+            $links = $graduation->review_evidence_links ?? [];
+            $links[$reviewChannel] = trim($request->input("review_evidence_links.{$reviewChannel}"));
+            $graduation->review_evidence_links = $links;
+            $graduation->{'review_' . $reviewChannel} = $request->has('review_' . $reviewChannel);
+            if ($graduation->status === 'needs_update') {
+                $graduation->completion_signature = null;
+                $graduation->completion_confirmed_at = null;
+                $graduation->status = 'in_progress';
+            }
+            $graduation->save();
+            return redirect()->to(route('azmedia.graduation.index', ['code' => $graduation->graduation_code]) . '#section-reviews')
+                ->with('success', 'Đã lưu minh chứng riêng cho kênh vừa nộp.');
+        }
+
+        $links = $graduation->review_evidence_links ?? [];
+        foreach ($channels as $channel) {
+            if ($request->filled("review_evidence_links.{$channel}")) {
+                $links[$channel] = trim($request->input("review_evidence_links.{$channel}"));
+            }
+        }
+        $graduation->review_evidence_links = $links ?: null;
 
         $graduation->survey_1_completed = $request->has('survey_1_completed');
         $graduation->survey_2_completed = $request->has('survey_2_completed');

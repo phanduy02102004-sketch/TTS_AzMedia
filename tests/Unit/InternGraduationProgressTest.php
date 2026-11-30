@@ -58,4 +58,14 @@ class InternGraduationProgressTest extends TestCase
             'review_proof_link' => 'https://example.test/reviews',
         ]);
     }
+
+    public function test_separate_evidence_requires_a_link_for_each_channel()
+    {
+        $graduation = $this->completedCoreChecklist();
+        $graduation->review_evidence_links = ['map1' => 'https://example.test/maps'];
+        $this->assertFalse($graduation->isCoreChecklistComplete());
+        $graduation->review_evidence_links = array_fill_keys(['map1', 'map2', 'page_homes', 'page_media', 'page_hr'], 'https://example.test/proof');
+        $this->assertTrue($graduation->isCoreChecklistComplete());
+    }
+
 }

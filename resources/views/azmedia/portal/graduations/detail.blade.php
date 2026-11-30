@@ -427,6 +427,18 @@
                 <!-- 5 Kênh Đánh Giá -->
                 <div class="space-y-2 pt-2">
                     <div class="text-xs font-bold text-slate-800">Đánh giá 5 kênh công ty:</div>
+                    <div class="space-y-2 text-xs">
+                        @foreach($config['review_channels'] as $channelKey => $channel)
+                            <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200">
+                                <span class="font-semibold text-slate-800">{{ $channel['name'] }}</span>
+                                @if(data_get($graduation->review_evidence_links, $channelKey))
+                                    <a href="{{ data_get($graduation->review_evidence_links, $channelKey) }}" target="_blank" rel="noopener noreferrer" class="font-bold text-brand-600 hover:underline">Mở minh chứng riêng</a>
+                                @else
+                                    <span class="text-slate-500">Chưa nộp minh chứng riêng</span>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                         <!-- Maps 1 -->
                         <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">

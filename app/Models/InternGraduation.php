@@ -35,6 +35,7 @@ class InternGraduation extends Model
         'review_page_homes' => 'boolean',
         'review_page_media' => 'boolean',
         'review_page_hr' => 'boolean',
+        'review_evidence_links' => 'array',
         'exit_test_answers' => 'array',
         'exit_test_completed_at' => 'datetime',
         'completion_confirmed_at' => 'datetime',
@@ -88,8 +89,23 @@ class InternGraduation extends Model
             $this->word_report_submitted,
             $this->video_submitted,
             ($this->review_map1 && $this->review_map2 && $this->review_page_homes && $this->review_page_media && $this->review_page_hr),
-            !empty($this->review_proof_link),
+            $this->hasReviewEvidence(),
         ];
+    }
+
+    public function hasReviewEvidence()
+    {
+        $links = $this->review_evidence_links ?? [];
+        // Keep previously submitted shared evidence valid until it is replaced.
+        if (empty($links)) {
+            return !empty($this->review_proof_link);
+        }
+        foreach (['map1', 'map2', 'page_homes', 'page_media', 'page_hr'] as $channel) {
+            if (empty($links[$channel])) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

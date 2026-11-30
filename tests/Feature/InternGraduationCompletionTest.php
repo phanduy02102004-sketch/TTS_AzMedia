@@ -169,10 +169,41 @@ class InternGraduationCompletionTest extends TestCase
         return Candidate::create([
             'name' => 'Graduation Test',
             'email' => 'graduation-' . Str::uuid() . '@example.test',
-            'phone' => '0000000000',
+            'phone' => (string) random_int(1000000000, 9999999999),
             'university' => 'Test University',
             'major' => 'Test',
         ]);
+    }
+
+    public function test_submitting_one_review_only_updates_that_channels_evidence()
+    {
+        $candidate = $this->createCandidate();
+        $graduation = $this->createGraduation($candidate, [
+            'survey_1_completed' => true,
+            'review_map2' => true,
+            'review_evidence_links' => ['map2' => 'https://example.test/original'],
+        ]);
+        $this->withSession(['intern_authenticated_id' => $candidate->id, 'intern_user' => ['id' => $candidate->id]])
+            ->post(route('azmedia.graduation.update'), [
+                'graduation_code' => $graduation->graduation_code,
+                'review_channel' => 'map1',
+                'review_map1' => '1',
+                'review_evidence_links' => ['map1' => 'https://example.test/maps-one', 'map2' => 'https://example.test/unsaved'],
+            ])->assertSessionHas('success');
+        $graduation->refresh();
+        $this->assertSame('https://example.test/original', $graduation->review_evidence_links['map2']);
+        $this->assertSame('https://example.test/maps-one', $graduation->review_evidence_links['map1']);
+        $this->assertTrue($graduation->survey_1_completed);
+        $this->assertTrue($graduation->review_map1);
+        $this->assertTrue($graduation->review_map2);
+        $this->assertFalse($graduation->hasReviewEvidence());
+        $this->withSession(['intern_authenticated_id' => $candidate->id, 'intern_user' => ['id' => $candidate->id]])
+            ->postJson(route('azmedia.graduation.update'), [
+                'graduation_code' => $graduation->graduation_code,
+                'review_channel' => 'map1',
+                'review_evidence_links' => ['map1' => 'javascript:alert(1)'],
+            ])->assertStatus(422);
+        $this->assertSame('https://example.test/maps-one', $graduation->fresh()->review_evidence_links['map1']);
     }
 
     private function createGraduation(Candidate $candidate, array $attributes = [])
