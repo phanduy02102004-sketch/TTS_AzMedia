@@ -66,6 +66,9 @@ class AZMediaApiController extends Controller
         ]);
 
         $existingCandidate = Candidate::where('email', $request->input('email'))->first();
+        if ($existingCandidate) {
+            return response()->json(['message' => 'Email này đã có hồ sơ. Vui lòng đăng nhập trên website trước khi ứng tuyển.'], 422);
+        }
 
         $request->validate([
             'position_id' => 'required|exists:internship_positions,id',

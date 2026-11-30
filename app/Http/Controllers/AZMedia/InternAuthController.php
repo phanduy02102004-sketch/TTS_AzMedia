@@ -6,6 +6,10 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Log;
+use App\Mail\AZMediaEmail;
 use Illuminate\Validation\Rule;
 use App\Models\Candidate;
 use App\Models\Application;
@@ -55,6 +59,39 @@ class InternAuthController extends Controller
     /**
      * Xử lý Đăng nhập Thực tập sinh
      */
+    public function activateApplication(Request $request, Application $application)
+    {
+        abort_unless($request->hasValidSignature(), 403);
+        $candidate = $application->candidate;
+        abort_unless($candidate && !$candidate->password && $candidate->status === 'active', 403);
+        $request->session()->put('intern_activation', [
+            'candidate_id' => $candidate->id,
+            'expires_at' => min((int) $request->query('expires'), now()->addHours(2)->timestamp),
+        ]);
+        $request->session()->put('intern_application_prefill', [
+            'name' => $candidate->name, 'email' => $candidate->email, 'phone' => $candidate->phone,
+            'birth_date' => $candidate->birth_date, 'student_code' => $candidate->student_code,
+            'expires_at' => now()->addHours(2)->timestamp,
+        ]);
+        return redirect()->route('azmedia.intern.register', ['email' => $candidate->email]);
+    }
+
+    public function resendActivation(Request $request)
+    {
+        $data = $request->validate(['email' => 'required|email|max:150']);
+        $candidate = Candidate::where('email', strtolower(trim($data['email'])))->first();
+        if ($candidate && !$candidate->password && $candidate->status === 'active' && ($application = $candidate->applications()->latest()->first())) {
+            $url = URL::temporarySignedRoute('azmedia.intern.activate', now()->addDays(7), ['application' => $application->id]);
+            try {
+                Mail::to($candidate->email, $candidate->name)->send(new AZMediaEmail('Liên kết kích hoạt tài khoản AZ Media', '<p><a href="' . e($url) . '">Tạo mật khẩu và hoàn tất tài khoản</a>. Liên kết có hiệu lực 7 ngày.</p>', $candidate->name));
+            } catch (\Throwable $e) {
+                Log::error('Không gửi được email kích hoạt', ['candidate_id' => $candidate->id, 'error' => $e->getMessage()]);
+                return back()->with('warning', 'Chưa gửi được email. Vui lòng thử lại sau hoặc liên hệ AZ Media.');
+            }
+        }
+        return back()->with('success', 'Nếu email có hồ sơ chưa tạo mật khẩu, chúng tôi đã gửi liên kết kích hoạt. Vui lòng kiểm tra hộp thư.');
+    }
+
     public function processLogin(Request $request)
     {
         $request->validate([
@@ -167,6 +204,12 @@ class InternAuthController extends Controller
             return redirect()->route('azmedia.intern.login')->with('error', 'Tài khoản đã kích hoạt hoặc đã khóa. Vui lòng đăng nhập hoặc liên hệ quản trị viên.');
         }
 
+        if ($candidate && ((int) $request->session()->get('intern_activation.candidate_id') !== (int) $candidate->id
+            || (int) $request->session()->get('intern_activation.expires_at', 0) <= now()->timestamp)) {
+            return back()->withInput($request->except('password', 'password_confirmation'))
+                ->withErrors(['email' => 'Vui lòng mở liên kết kích hoạt trong email xác nhận ứng tuyển để tạo mật khẩu cho hồ sơ này.']);
+        }
+
         if ($candidate) {
             // Cập nhật thông tin & mật khẩu cho ứng viên đã có hồ sơ
             $candidate->name = trim($request->name);
@@ -203,7 +246,7 @@ class InternAuthController extends Controller
 
         // Lấy application tương ứng
         $application = $candidate->applications()->latest()->first();
-        $request->session()->forget('intern_application_prefill');
+        $request->session()->forget(['intern_application_prefill', 'intern_activation']);
 
         return $this->startInternSession($request, $candidate, $application);
     }
@@ -216,7 +259,7 @@ class InternAuthController extends Controller
             'id', 'name', 'email', 'phone', 'birth_date', 'student_code', 'university', 'major',
         ]), ['application_id' => optional($application)->id, 'application_code' => optional($application)->application_code]));
         $target = $request->input('redirect');
-        if (is_string($target) && strpos($target, url('/') . '/') === 0 && $target !== url()->current()) {
+        if (is_string($target) && ($target === url('/') || strpos($target, url('/') . '/') === 0) && $target !== url()->current()) {
             return redirect($target);
         }
         return redirect()->route('azmedia.intern.dashboard');

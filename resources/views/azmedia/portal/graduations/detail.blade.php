@@ -406,22 +406,26 @@
                         @endif
                     </div>
 
-                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-800">Video cá nhân & nhóm</span>
-                            <button type="button" onclick="toggleItem('video_submitted', this)"
-                                    class="px-2 py-0.5 rounded text-[10px] font-bold {{ $graduation->video_submitted ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600' }}">
-                                {{ $graduation->video_submitted ? 'Đạt' : 'Chưa' }}
-                            </button>
+                    @foreach(['personal' => 'Video cá nhân', 'group' => 'Video nhóm'] as $type => $label)
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                            <div class="flex justify-between gap-2"><span class="text-sm font-bold">{{ $label }}</span><button type="button" onclick="toggleItem('{{ $type }}_video_submitted', this)" class="rounded bg-slate-200 px-2 py-1 text-xs font-bold">{{ $graduation->{$type.'_video_submitted'} ? 'Đã nộp' : 'Chưa nộp' }}</button></div>
+                            @if($graduation->{$type.'_video_link'})
+                                <a href="{{ $graduation->{$type.'_video_link'} }}" target="_blank" rel="noopener noreferrer" class="text-xs text-brand-700 underline break-all">Xem video</a>
+                            @else
+                                <p class="text-xs text-slate-600">Chưa có đường dẫn.</p>
+                            @endif
+                            <p class="text-xs text-slate-600">{{ $graduation->{$type.'_video_consent'} ? 'Đã đồng ý chia sẻ' : 'Chưa đồng ý chia sẻ' }} · {{ $graduation->{$type.'_video_public'} ? 'Công khai' : 'Chưa công khai' }}</p>
+                            <form method="POST" action="{{ route('azmedia.portal.graduations.video-publication', $graduation->id) }}">
+                                @csrf
+                                <input type="hidden" name="type" value="{{ $type }}">
+                                <input type="hidden" name="publish" value="{{ $graduation->{$type.'_video_public'} ? 0 : 1 }}">
+                                <button type="submit" class="rounded-lg bg-slate-800 px-3 py-2 text-xs font-bold text-white">{{ $graduation->{$type.'_video_public'} ? 'Ẩn khỏi trang Review' : 'Công khai lên trang Review' }}</button>
+                            </form>
                         </div>
-                        @if($graduation->video_link)
-                            <a href="{{ $graduation->video_link }}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-purple-600 hover:underline flex items-start gap-1 font-mono break-all">
-                                <i class="fa-solid fa-arrow-up-right-from-square mt-0.5"></i> <span>{{ $graduation->video_link }}</span>
-                            </a>
-                        @else
-                            <span class="text-slate-400 text-[11px] italic">Chưa dán link</span>
-                        @endif
-                    </div>
+                    @endforeach
+                    @if($graduation->video_link)
+                        <p class="text-xs text-slate-600">Video chung trước đây: <a class="text-brand-700 underline" href="{{ $graduation->video_link }}" target="_blank" rel="noopener noreferrer">Xem liên kết cũ</a></p>
+                    @endif
                 </div>
 
                 <!-- 5 Kênh Đánh Giá -->

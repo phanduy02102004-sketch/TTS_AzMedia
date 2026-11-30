@@ -6,13 +6,30 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Log;
+use App\Mail\AZMediaEmail;
 use App\Models\InternshipPosition;
 use App\Models\Candidate;
 use App\Models\Application;
+use App\Models\InternGraduation;
 use Database\Seeders\InternshipPositionSeeder;
 
 class AZMediaCareersController extends Controller
 {
+    public function reviews()
+    {
+        $graduations = InternGraduation::where(function ($query) {
+            foreach (['personal', 'group'] as $type) {
+                $query->orWhere(function ($query) use ($type) {
+                    $query->where($type . '_video_public', true)->where($type . '_video_consent', true)
+                        ->where($type . '_video_submitted', true)->whereNotNull($type . '_video_link');
+                });
+            }
+        })->orderByDesc('updated_at')->paginate(12);
+        return view('azmedia.careers.reviews', compact('graduations'));
+    }
     /**
      * Trang chủ tuyển dụng AZ Media (Careers Landing Page)
      */
@@ -50,8 +67,7 @@ class AZMediaCareersController extends Controller
             'trained_students' => '1000+',
         ];
 
-        $internUser = session('intern_user');
-        $candidate = !empty($internUser['id']) ? Candidate::find($internUser['id']) : null;
+        $candidate = $this->authenticatedCandidate(request());
         $careerCatalog = config('career_catalog');
 
         return view('azmedia.careers.index', compact('positions', 'stats', 'candidate', 'careerCatalog'));
@@ -71,8 +87,7 @@ class AZMediaCareersController extends Controller
             ->limit(3)
             ->get();
 
-        $internUser = session('intern_user');
-        $candidate = !empty($internUser['id']) ? Candidate::find($internUser['id']) : null;
+        $candidate = $this->authenticatedCandidate(request());
         $careerCatalog = config('career_catalog');
 
         return view('azmedia.careers.detail', compact('position', 'relatedPositions', 'candidate', 'careerCatalog'));
@@ -89,6 +104,13 @@ class AZMediaCareersController extends Controller
         ]);
 
         $existingCandidate = Candidate::where('email', $request->input('email'))->first();
+        $authenticatedCandidate = $this->authenticatedCandidate($request);
+        if ($existingCandidate && (!$authenticatedCandidate || $existingCandidate->id !== $authenticatedCandidate->id)) {
+            return back()->withInput($request->except('cv_file'))->withErrors(['email' => 'Email này đã có hồ sơ. Vui lòng đăng nhập trước khi ứng tuyển; nếu chưa có mật khẩu, hãy dùng liên kết kích hoạt trong email xác nhận.']);
+        }
+        if ($authenticatedCandidate && (!$existingCandidate || $existingCandidate->id !== $authenticatedCandidate->id)) {
+            return back()->withInput($request->except('cv_file'))->withErrors(['email' => 'Vui lòng sử dụng email của tài khoản đang đăng nhập.']);
+        }
 
         $request->validate([
             'position_id' => 'required',
@@ -208,8 +230,7 @@ class AZMediaCareersController extends Controller
             'stage_step' => 1,
         ]);
 
-        $this->rememberRegistrationDetails($request);
-
+        $mailSent = $this->sendApplicationConfirmation($application, $candidate, $position);
         $trackUrl = route('azmedia.candidate.track', ['code' => $appCode]);
         if ($request->ajax()) {
             return response()->json([
@@ -217,11 +238,38 @@ class AZMediaCareersController extends Controller
                 'message' => 'Cảm ơn bạn đã ứng tuyển công ty chúng tôi. Chúng tôi sẽ liên hệ lại với bạn trong thời gian sớm nhất.',
                 'application_code' => $appCode,
                 'track_url' => $trackUrl,
+                'email_sent' => $mailSent,
             ]);
         }
 
         return redirect()->route('azmedia.candidate.track', ['code' => $appCode])
-            ->with('success', 'Cảm ơn bạn đã ứng tuyển công ty chúng tôi. Chúng tôi sẽ liên hệ lại với bạn trong thời gian sớm nhất.');
+            ->with($mailSent ? 'success' : 'warning', $mailSent ? 'Cảm ơn bạn đã ứng tuyển. Mã hồ sơ đã được gửi qua email.' : 'Đã nhận hồ sơ nhưng chưa gửi được email. Vui lòng lưu mã hồ sơ trên trang này.');
+    }
+
+    private function authenticatedCandidate(Request $request)
+    {
+        $id = $request->session()->get('intern_authenticated_id');
+        return $id && (int) $id === (int) $request->session()->get('intern_user.id')
+            ? Candidate::whereKey($id)->where('status', 'active')->first() : null;
+    }
+
+    private function sendApplicationConfirmation(Application $application, Candidate $candidate, InternshipPosition $position): bool
+    {
+        $trackUrl = route('azmedia.candidate.track', ['code' => $application->application_code]);
+        $body = '<p>Cảm ơn bạn đã ứng tuyển vị trí ' . e($position->title) . ' tại AZ Media.</p>'
+            . '<p>Mã hồ sơ của bạn: <strong>' . e($application->application_code) . '</strong>.</p>'
+            . '<p><a href="' . e($trackUrl) . '">Tra cứu hồ sơ</a></p>';
+        if (!$candidate->password) {
+            $activationUrl = URL::temporarySignedRoute('azmedia.intern.activate', now()->addDays(7), ['application' => $application->id]);
+            $body .= '<p><a href="' . e($activationUrl) . '">Tạo mật khẩu và hoàn tất tài khoản</a> (liên kết có hiệu lực 7 ngày).</p>';
+        }
+        try {
+            Mail::to($candidate->email, $candidate->name)->send(new AZMediaEmail('AZ Media đã nhận hồ sơ ứng tuyển', $body, $candidate->name));
+            return true;
+        } catch (\Throwable $e) {
+            Log::error('Không gửi được email xác nhận ứng tuyển', ['application_id' => $application->id, 'error' => $e->getMessage()]);
+            return false;
+        }
     }
 
     private function rememberRegistrationDetails(Request $request): void

@@ -117,6 +117,11 @@
                     </div>
                 </div>
 
+                @if(!$candidate)
+                    <p class="mb-4 text-sm text-slate-600">Đã có tài khoản? <a class="font-bold text-brand-600 underline" href="{{ route('azmedia.intern.login', ['redirect' => url()->current().'#apply-section']) }}">Đăng nhập để điền sẵn thông tin</a>. Nếu chưa có tài khoản, bạn vẫn có thể ứng tuyển.</p>
+                @else
+                    <p class="mb-4 text-sm text-slate-600">Thông tin tài khoản đã được điền sẵn. Hãy kiểm tra và bổ sung trước khi gửi.</p>
+                @endif
                 <form action="{{ route('azmedia.apply.submit') }}" method="POST" enctype="multipart/form-data" class="space-y-4" onsubmit="handleSubmitDetail(this)">
                     @csrf
                     <input type="hidden" name="position_id" value="{{ $position->id }}">

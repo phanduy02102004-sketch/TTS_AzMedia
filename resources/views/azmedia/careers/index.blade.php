@@ -147,6 +147,15 @@
                         </button>
                         <p class="text-[11px] text-slate-400 mt-2">Hỗ trợ sinh viên thực tập năm 2, 3, 4 hoặc mới tốt nghiệp</p>
                     </div>
+
+                    <div class="mt-6 border-t border-slate-200 pt-5">
+                        <h3 class="text-sm font-bold text-slate-900">Dành cho thực tập sinh</h3>
+                        <p class="mt-1 text-xs leading-relaxed text-slate-600">Đăng nhập và mở hồ sơ được cấp quyền để thực hiện các bước chuẩn đầu ra.</p>
+                        <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                            <a href="{{ route('azmedia.graduation.index', ['section' => 'appointment']) }}#section-appointment" class="flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-3 text-sm font-bold text-slate-800 hover:border-orange-500 hover:text-orange-700 focus:outline-none focus:ring-2 focus:ring-orange-500"><i class="fa-solid fa-calendar-check text-brand-600" aria-hidden="true"></i> Đặt lịch hẹn</a>
+                            <a href="{{ route('azmedia.graduation.index', ['section' => 'referral']) }}#section-referral" class="flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-3 text-sm font-bold text-slate-800 hover:border-orange-500 hover:text-orange-700 focus:outline-none focus:ring-2 focus:ring-orange-500"><i class="fa-solid fa-user-plus text-brand-600" aria-hidden="true"></i> Đăng ký 1+1</a>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -635,6 +644,11 @@
             </div>
         </div>
 
+        @if(!$candidate)
+            <p class="mb-4 text-sm text-slate-600">Đã có tài khoản? <a class="font-bold text-brand-600 underline" href="{{ route('azmedia.intern.login', ['redirect' => route('azmedia.home')]) }}">Đăng nhập để điền sẵn thông tin</a>. Bạn vẫn có thể ứng tuyển nếu chưa có tài khoản.</p>
+        @else
+            <p class="mb-4 text-sm text-slate-600">Thông tin tài khoản đã được điền sẵn. Hãy kiểm tra và bổ sung trước khi gửi.</p>
+        @endif
         <form id="applyModalForm" action="{{ route('azmedia.apply.submit') }}" method="POST" enctype="multipart/form-data" class="space-y-4" onsubmit="handleSubmitApply(this)">
             @csrf
 

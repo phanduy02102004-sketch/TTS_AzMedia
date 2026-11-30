@@ -147,6 +147,7 @@
                     <a href="{{ route('azmedia.home') }}#about" class="site-nav-link whitespace-nowrap transition">
                         Về AZ Media
                     </a>
+                    <a href="{{ route('azmedia.reviews') }}" class="site-nav-link whitespace-nowrap transition">Review TTS</a>
                     <a href="{{ route('azmedia.graduation.index') }}" class="site-nav-link whitespace-nowrap transition flex items-center gap-1.5">
                         <i class="fa-solid fa-user-graduate text-xs"></i> Chuẩn đầu ra TTS
                     </a>
@@ -174,6 +175,7 @@
             <a href="{{ route('azmedia.home') }}#internship-program" class="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-orange-50 hover:text-brand-600">Lộ trình thực tập</a>
             <a href="{{ route('azmedia.home') }}#core-values" class="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-orange-50 hover:text-brand-600">7 Giá trị cốt lõi</a>
             <a href="{{ route('azmedia.home') }}#about" class="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-orange-50 hover:text-brand-600">Giới thiệu AZ Media</a>
+            <a href="{{ route('azmedia.reviews') }}" class="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-orange-50 hover:text-brand-600">Review thực tập sinh</a>
             <a href="{{ route('azmedia.graduation.index') }}" class="block px-3 py-2 rounded-lg text-base font-medium text-slate-700 hover:bg-orange-50 hover:text-brand-600 flex items-center justify-between">
                 <span><i class="fa-solid fa-user-graduate text-brand-600 mr-2"></i> Chuẩn đầu ra TTS</span>
             </a>

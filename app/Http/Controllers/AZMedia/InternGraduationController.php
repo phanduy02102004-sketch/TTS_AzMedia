@@ -139,6 +139,12 @@ class InternGraduationController extends Controller
             });
         }
 
+        $sections = ['appointment' => 'section-appointment', 'referral' => 'section-referral'];
+        $section = $request->query('section');
+        if (is_string($section) && isset($sections[$section])) {
+            return redirect()->to(route('azmedia.graduation.index', $request->except('section')) . '#' . $sections[$section]);
+        }
+
         return view('azmedia.graduation.index', compact('config', 'keyword', 'graduation', 'application', 'candidate', 'exitTestQuestions', 'readOnly'));
     }
 
@@ -293,6 +299,8 @@ class InternGraduationController extends Controller
             'report_final_link' => ['nullable', 'url', 'max:2048', 'regex:/^https?:\/\//i'],
             'word_report_link' => ['nullable', 'url', 'max:2048', 'regex:/^https?:\/\//i'],
             'video_link' => ['nullable', 'url', 'max:2048', 'regex:/^https?:\/\//i'],
+            'personal_video_link' => ['nullable', 'required_if:personal_video_submitted,1', 'url', 'max:2048', 'regex:/^https?:\/\//i'],
+            'group_video_link' => ['nullable', 'required_if:group_video_submitted,1', 'url', 'max:2048', 'regex:/^https?:\/\//i'],
             'review_proof_link' => ['nullable', 'url', 'max:2048', 'regex:/^https?:\/\//i'],
             'review_evidence_links' => 'nullable|array',
         ];
@@ -350,8 +358,22 @@ class InternGraduationController extends Controller
         $graduation->word_report_submitted = $request->has('word_report_submitted');
         $graduation->word_report_link = $request->word_report_link ? trim($request->word_report_link) : $graduation->word_report_link;
 
-        $graduation->video_submitted = $request->has('video_submitted');
-        $graduation->video_link = $request->video_link ? trim($request->video_link) : $graduation->video_link;
+        $hasSplitVideos = $request->filled('personal_video_link') || $request->filled('group_video_link')
+            || $request->has('personal_video_submitted') || $request->has('group_video_submitted')
+            || $graduation->personal_video_submitted !== null || $graduation->group_video_submitted !== null;
+        foreach ($hasSplitVideos ? ['personal', 'group'] : [] as $type) {
+            $linkField = $type . '_video_link';
+            $consentField = $type . '_video_consent';
+            $publicField = $type . '_video_public';
+            $link = trim((string) $request->input($linkField));
+            $consent = $request->boolean($consentField);
+            if ($link !== (string) $graduation->{$linkField} || !$consent || !$request->has($type . '_video_submitted')) {
+                $graduation->{$publicField} = false;
+            }
+            $graduation->{$linkField} = $link ?: null;
+            $graduation->{$consentField} = $consent;
+            $graduation->{$type . '_video_submitted'} = $request->has($type . '_video_submitted');
+        }
 
         $graduation->review_map1 = $request->has('review_map1');
         $graduation->review_map2 = $request->has('review_map2');
@@ -682,7 +704,7 @@ class InternGraduationController extends Controller
             'survey_1_completed', 'survey_2_completed',
             'report_draft_submitted', 'report_final_submitted', 'hard_copy_submitted',
             'appointment_booked', 'referral_completed',
-            'word_report_submitted', 'video_submitted',
+            'word_report_submitted', 'personal_video_submitted', 'group_video_submitted',
             'review_map1', 'review_map2', 'review_page_homes', 'review_page_media', 'review_page_hr'
         ];
 
@@ -696,6 +718,9 @@ class InternGraduationController extends Controller
         }
 
         $graduation->{$field} = !$graduation->{$field};
+        if (in_array($field, ['personal_video_submitted', 'group_video_submitted'], true) && !$graduation->{$field}) {
+            $graduation->{str_replace('_submitted', '_public', $field)} = false;
+        }
         if ($graduation->completion_confirmed_at) {
             $graduation->completion_signature = null;
             $graduation->completion_confirmed_at = null;
@@ -709,6 +734,30 @@ class InternGraduationController extends Controller
             'value' => $graduation->{$field},
             'progress' => $graduation->progress_percent
         ]);
+    }
+
+    public function withdrawVideoConsent(Request $request, $code)
+    {
+        $data = $request->validate(['type' => 'required|in:personal,group']);
+        $graduation = InternGraduation::where('graduation_code', $code)
+            ->where('candidate_id', $request->session()->get('intern_authenticated_id'))->firstOrFail();
+        $graduation->{$data['type'] . '_video_consent'} = false;
+        $graduation->{$data['type'] . '_video_public'} = false;
+        $graduation->save();
+        return back()->with('success', 'Đã rút đồng ý chia sẻ và ẩn video khỏi trang Review.');
+    }
+
+    public function updateVideoPublication(Request $request, $id)
+    {
+        $data = $request->validate(['type' => 'required|in:personal,group', 'publish' => 'required|boolean']);
+        $graduation = InternGraduation::findOrFail($id);
+        $type = $data['type'];
+        if ($data['publish'] && (!$graduation->{$type . '_video_submitted'} || !$graduation->{$type . '_video_link'} || !$graduation->{$type . '_video_consent'})) {
+            return back()->with('error', 'Chỉ có thể công khai video đã nộp, có đường dẫn và được thực tập sinh đồng ý chia sẻ.');
+        }
+        $graduation->{$type . '_video_public'} = (bool) $data['publish'];
+        $graduation->save();
+        return back()->with('success', $data['publish'] ? 'Video đã được công khai trên trang Review.' : 'Video đã được ẩn khỏi trang Review.');
     }
 
     /**

@@ -15,6 +15,7 @@
                 <h1 class="mb-4 text-center text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
                     Đăng Nhập Tài Khoản TTS
                 </h1>
+                <p class="text-center text-sm text-slate-600">Nếu đã ứng tuyển nhưng chưa tạo mật khẩu, hãy mở liên kết trong email xác nhận để hoàn tất tài khoản với thông tin hồ sơ đã có.</p>
 
                 <!-- Email, MSSV hoặc Mã hồ sơ -->
                 <div>
@@ -55,6 +56,16 @@
                 <button type="submit" class="w-full py-3.5 rounded-2xl gradient-brand text-white font-extrabold text-sm shadow-lg hover:shadow-orange-500/30 transition active:scale-98 flex items-center justify-center gap-2">
                     <i class="fa-solid fa-right-to-bracket"></i> Đăng Nhập Cổng Thực Tập Sinh
                 </button>
+            </form>
+
+            <form action="{{ route('azmedia.intern.activation-email') }}" method="POST" class="space-y-2 border-t border-slate-100 pt-4">
+                @csrf
+                <label for="activation-email" class="block text-sm font-semibold text-slate-700">Cần gửi lại liên kết tạo mật khẩu?</label>
+                <p class="text-sm text-slate-600">Nhập email đã dùng để ứng tuyển.</p>
+                <div class="flex flex-col gap-2 sm:flex-row">
+                    <input id="activation-email" type="email" name="email" required autocomplete="email" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm" placeholder="Email ứng tuyển">
+                    <button type="submit" class="rounded-xl border border-orange-600 px-4 py-3 text-sm font-bold text-orange-700">Gửi lại liên kết</button>
+                </div>
             </form>
 
             <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">

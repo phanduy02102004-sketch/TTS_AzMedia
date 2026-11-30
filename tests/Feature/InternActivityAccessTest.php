@@ -83,7 +83,7 @@ class InternActivityAccessTest extends TestCase
             $this->assertSame('applied', $new->status);
             $this->assertFalse($new->activitiesOpen());
             $this->assertFalse($new->testEligible());
-            Mail::assertNothingSent();
+            Mail::assertSent(AZMediaEmail::class);
         } finally {
             \Illuminate\Support\Facades\File::deleteDirectory($uploadDir);
         }

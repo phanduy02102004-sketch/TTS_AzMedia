@@ -302,7 +302,7 @@
         <!-- ================================================================= -->
         <!-- FORM ĐẶT LỊCH HẸN ĐÃ NỘP BÀI (MÔ PHỎNG CHUẨN 100% THEO ẢNH 2)    -->
         <!-- ================================================================= -->
-        <div id="section-appointment" class="bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-slate-200">
+        <div id="section-appointment" class="scroll-mt-40 bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-slate-200">
             <div class="max-w-2xl mx-auto space-y-6">
                 <!-- Header Form -->
                 <div class="text-center space-y-2">
@@ -381,7 +381,7 @@
                             <span class="text-[11px] text-brand-600 font-semibold">👉 Lấy ngày mình nộp báo cáo</span>
                         </label>
                         <input type="text" name="appointment_date" required
-                               value="{{ $graduation->appointment_date ?? '09/07/2026' }}"
+                               value="{{ old('appointment_date', $graduation->appointment_date ?? '') }}"
                                placeholder="dd/mm/yyyy (vd: 09/07/2026)"
                                class="w-full px-4 py-3 rounded-xl border-2 border-brand-300 bg-orange-50/50 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:outline-none">
                     </div>
@@ -422,7 +422,7 @@
         <!-- ================================================================= -->
         <!-- FORM ĐĂNG KÝ THỰC TẬP 1+1 (MÔ PHỎNG CHUẨN 100% THEO ẢNH 4)       -->
         <!-- ================================================================= -->
-        <div id="section-referral" class="bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-slate-200">
+        <div id="section-referral" class="scroll-mt-40 bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-slate-200">
             <div class="max-w-2xl mx-auto space-y-6">
                 <!-- Header Banner Cam chỉ dẫn theo đúng ảnh 4 -->
                 <div class="p-4 rounded-2xl bg-orange-600 text-white text-center font-extrabold text-xs sm:text-sm shadow-md">
@@ -566,6 +566,16 @@
                         <i class="fa-solid fa-lock mr-1"></i>
                         Checklist đã khóa sau khi bạn ký xác nhận kết thúc. Nếu cần chỉnh sửa, vui lòng liên hệ Ban Điều Hành.
                     </div>
+                    @foreach(['personal' => 'Video cá nhân', 'group' => 'Video nhóm'] as $type => $label)
+                        @if($graduation->{$type.'_video_consent'})
+                            <form method="POST" action="{{ route('azmedia.graduation.withdraw-video', $graduation->graduation_code) }}" class="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm">
+                                @csrf
+                                <input type="hidden" name="type" value="{{ $type }}">
+                                <span>{{ $label }}: {{ $graduation->{$type.'_video_public'} ? 'đang công khai' : 'chờ chọn công khai' }}</span>
+                                <button class="font-bold text-brand-700 underline" type="submit">Rút đồng ý chia sẻ</button>
+                            </form>
+                        @endif
+                    @endforeach
                 @else
                 <form action="{{ route('azmedia.graduation.update') }}" method="POST" class="space-y-8">
                     @csrf
@@ -808,25 +818,21 @@
                                        class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono focus:ring-2 focus:ring-brand-500 focus:outline-none">
                             </div>
 
-                            <!-- 3.2 Video -->
-                            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                                <div class="flex items-center justify-between">
-                                    <span class="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800 text-[11px] font-extrabold">3.2. VIDEO CÁ NHÂN & NHÓM</span>
-                                    <a href="{{ $config['video_proof_folder'] }}" target="_blank" class="text-xs font-bold text-brand-600 hover:underline">
-                                        <i class="fa-solid fa-folder-open"></i> Link Folder Drive
-                                    </a>
-                                </div>
-                                <label class="flex items-start gap-3 cursor-pointer">
-                                    <input type="checkbox" name="video_submitted" value="1" {{ $graduation->video_submitted ? 'checked' : '' }}
-                                           class="mt-1 w-5 h-5 rounded text-brand-600 focus:ring-brand-500">
-                                    <div>
-                                        <div class="text-sm font-bold text-slate-800">Hoàn thành Video cá nhân & Video nhóm</div>
-                                        <p class="text-xs text-slate-500 mt-1">Quay clip cảm nhận thực tập và video hoạt động nhóm tại AZ Media.</p>
+                            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+                                <h4 class="font-bold text-sm text-slate-900">3.2. Video thực tập</h4>
+                                <a href="{{ $config['video_proof_folder'] }}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-brand-600 hover:underline">Mở thư mục nộp video</a>
+                                @if($graduation->video_link)
+                                    <p class="text-xs text-slate-600">Video đã nộp trước đây: <a class="text-brand-700 underline" href="{{ $graduation->video_link }}" target="_blank" rel="noopener noreferrer">Xem liên kết cũ</a>. Hãy bổ sung từng video khi cần cập nhật.</p>
+                                @endif
+                                @foreach(['personal' => 'Video cá nhân', 'group' => 'Video nhóm'] as $type => $label)
+                                    <div class="border-t border-slate-200 pt-4 space-y-2">
+                                        <label for="{{ $type }}-video-link" class="block text-sm font-bold text-slate-800">{{ $label }}</label>
+                                        <input id="{{ $type }}-video-link" type="url" name="{{ $type }}_video_link" value="{{ old($type.'_video_link', $graduation->{$type.'_video_link'}) }}" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+                                        <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="{{ $type }}_video_submitted" value="1" {{ old($type.'_video_submitted', $graduation->{$type.'_video_submitted'}) ? 'checked' : '' }} class="mt-1"> Đã hoàn thành {{ mb_strtolower($label) }}</label>
+                                        <label class="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" name="{{ $type }}_video_consent" value="1" {{ old($type.'_video_consent', $graduation->{$type.'_video_consent'}) ? 'checked' : '' }} class="mt-1"> Đồng ý cho AZ Media chọn công khai video này trên trang Review thực tập sinh.</label>
+                                        <p class="text-xs text-slate-600">{{ $graduation->{$type.'_video_public'} ? 'Đang công khai' : ($graduation->{$type.'_video_consent'} ? 'Chờ quản trị viên chọn công khai' : 'Chưa công khai') }}. Thay đổi liên kết hoặc rút lại đồng ý sẽ ẩn video.</p>
                                     </div>
-                                </label>
-                                <input type="url" name="video_link" value="{{ $graduation->video_link ?? '' }}"
-                                       placeholder="Dán link video Google Drive, TikTok, YouTube..."
-                                       class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                                @endforeach
                             </div>
                         </div>
 

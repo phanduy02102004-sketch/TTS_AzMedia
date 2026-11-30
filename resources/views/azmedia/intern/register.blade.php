@@ -15,6 +15,7 @@
                 <h1 class="mb-4 text-center text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
                     {{ !empty($suggestedCode) || !empty($prefill) ? 'Kích hoạt tài khoản TTS' : 'Đăng ký tài khoản mới' }}
                 </h1>
+                <p class="text-center text-sm text-slate-600">Đã ứng tuyển? Mở liên kết trong email xác nhận để lấy lại thông tin hồ sơ, tạo mật khẩu và bổ sung những thông tin còn thiếu.</p>
                 @if(!empty($prefill))
                     <p class="text-center text-sm text-slate-600">Thông tin từ hồ sơ vừa nộp đã được điền sẵn. Bạn hãy kiểm tra lại và đặt mật khẩu.</p>
                 @endif
@@ -62,7 +63,7 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Mã số sinh viên (MSSV)</label>
                         <input type="text" name="student_code"
-                               value="{{ old('student_code') }}"
+                               value="{{ old('student_code', $prefill['student_code'] ?? '') }}"
                                placeholder="vd: 24C0682"
                                class="w-full px-4 py-3 rounded-2xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none font-mono">
                     </div>

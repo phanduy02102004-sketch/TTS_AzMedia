@@ -206,6 +206,22 @@ class InternGraduationCompletionTest extends TestCase
         $this->assertSame('https://example.test/maps-one', $graduation->fresh()->review_evidence_links['map1']);
     }
 
+    public function test_public_reviews_only_show_selected_consented_videos_and_consent_can_be_withdrawn()
+    {
+        $candidate = $this->createCandidate();
+        $graduation = $this->createGraduation($candidate, [
+            'personal_video_submitted' => true, 'personal_video_link' => 'https://example.test/personal',
+            'personal_video_consent' => true, 'personal_video_public' => true,
+            'group_video_submitted' => true, 'group_video_link' => 'https://example.test/private-group',
+            'group_video_consent' => false, 'group_video_public' => true,
+        ]);
+        $this->get(route('azmedia.reviews'))->assertOk()->assertSee('https://example.test/personal')->assertDontSee('https://example.test/private-group');
+        $this->withSession(['intern_authenticated_id' => $candidate->id, 'intern_user' => ['id' => $candidate->id]])
+            ->post(route('azmedia.graduation.withdraw-video', $graduation->graduation_code), ['type' => 'personal'])->assertSessionHas('success');
+        $this->assertFalse($graduation->fresh()->personal_video_public);
+        $this->get(route('azmedia.reviews'))->assertDontSee('https://example.test/personal');
+    }
+
     private function createGraduation(Candidate $candidate, array $attributes = [])
     {
         return InternGraduation::create(array_merge([

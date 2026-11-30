@@ -68,4 +68,18 @@ class InternGraduationProgressTest extends TestCase
         $this->assertTrue($graduation->isCoreChecklistComplete());
     }
 
+    public function test_new_video_checklist_requires_both_distinct_submissions_and_links()
+    {
+        $graduation = $this->completedCoreChecklist();
+        $this->assertTrue($graduation->hasCompletedVideos()); // Existing combined record remains valid.
+        $graduation->personal_video_submitted = true;
+        $graduation->personal_video_link = 'https://example.test/personal';
+        $graduation->group_video_submitted = false;
+        $this->assertFalse($graduation->hasCompletedVideos());
+        $graduation->group_video_submitted = true;
+        $this->assertFalse($graduation->hasCompletedVideos());
+        $graduation->group_video_link = 'https://example.test/group';
+        $this->assertTrue($graduation->hasCompletedVideos());
+    }
+
 }

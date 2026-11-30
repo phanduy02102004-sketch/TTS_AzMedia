@@ -30,6 +30,12 @@ class InternGraduation extends Model
         'referral_completed' => 'boolean',
         'word_report_submitted' => 'boolean',
         'video_submitted' => 'boolean',
+        'personal_video_submitted' => 'boolean',
+        'group_video_submitted' => 'boolean',
+        'personal_video_consent' => 'boolean',
+        'group_video_consent' => 'boolean',
+        'personal_video_public' => 'boolean',
+        'group_video_public' => 'boolean',
         'review_map1' => 'boolean',
         'review_map2' => 'boolean',
         'review_page_homes' => 'boolean',
@@ -87,10 +93,19 @@ class InternGraduation extends Model
             $this->appointment_booked,
             $this->referral_completed,
             $this->word_report_submitted,
-            $this->video_submitted,
+            $this->hasCompletedVideos(),
             ($this->review_map1 && $this->review_map2 && $this->review_page_homes && $this->review_page_media && $this->review_page_hr),
             $this->hasReviewEvidence(),
         ];
+    }
+
+    public function hasCompletedVideos()
+    {
+        if ($this->personal_video_submitted === null && $this->group_video_submitted === null) {
+            return (bool) $this->video_submitted;
+        }
+        return $this->personal_video_submitted && $this->group_video_submitted
+            && !empty($this->personal_video_link) && !empty($this->group_video_link);
     }
 
     public function hasReviewEvidence()

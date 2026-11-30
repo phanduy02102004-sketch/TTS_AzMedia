@@ -86,6 +86,7 @@ Route::middleware(['auth:sanctum,web', 'verified'])->get('/dashboard', function 
 Route::get('/', [AZMediaCareersController::class, 'index'])->name('azmedia.home');
 Route::get('/careers', [AZMediaCareersController::class, 'index'])->name('azmedia.careers.index');
 Route::get('/careers/job/{slug}', [AZMediaCareersController::class, 'jobDetail'])->name('azmedia.job.detail');
+Route::get('/review-thuc-tap-sinh', [AZMediaCareersController::class, 'reviews'])->name('azmedia.reviews');
 Route::post('/careers/apply', [AZMediaCareersController::class, 'submitApply'])->name('azmedia.apply.submit');
 
 // Phân hệ 2: Candidate Portal & Online Test
@@ -99,6 +100,8 @@ Route::get('/candidate/test/{code}/pdf', [CandidatePortalController::class, 'dow
 // Phân hệ 2.2: Tài Khoản Thực Tập Sinh (Đăng ký / Đăng nhập TTS)
 Route::get('/intern/login', [InternAuthController::class, 'loginPage'])->name('azmedia.intern.login');
 Route::post('/intern/login', [InternAuthController::class, 'processLogin'])->name('azmedia.intern.login.submit');
+Route::get('/intern/activate/{application}', [InternAuthController::class, 'activateApplication'])->name('azmedia.intern.activate');
+Route::post('/intern/activation-email', [InternAuthController::class, 'resendActivation'])->middleware('throttle:5,1')->name('azmedia.intern.activation-email');
 Route::get('/intern/register', [InternAuthController::class, 'registerPage'])->name('azmedia.intern.register');
 Route::post('/intern/register', [InternAuthController::class, 'processRegister'])->name('azmedia.intern.register.submit');
 Route::get('/intern/logout', [InternAuthController::class, 'logout'])->name('azmedia.intern.logout');
@@ -115,6 +118,7 @@ Route::post('/chuan-dau-ra/dang-ky', [InternGraduationController::class, 'regist
 Route::post('/chuan-dau-ra/dat-lich-hen', [InternGraduationController::class, 'bookAppointment'])->middleware('intern.auth')->name('azmedia.graduation.appointment');
 Route::post('/chuan-dau-ra/gioi-thieu-1-1', [InternGraduationController::class, 'submitReferral'])->middleware('intern.auth')->name('azmedia.graduation.referral');
 Route::post('/chuan-dau-ra/cap-nhat-tien-do', [InternGraduationController::class, 'updateChecklist'])->middleware('intern.auth')->name('azmedia.graduation.update');
+Route::post('/chuan-dau-ra/{code}/an-video', [InternGraduationController::class, 'withdrawVideoConsent'])->middleware('intern.auth')->name('azmedia.graduation.withdraw-video');
 Route::post('/chuan-dau-ra/{code}/test-dau-ra', [InternGraduationController::class, 'submitExitTest'])->middleware('intern.auth')->name('azmedia.graduation.exit-test');
 Route::post('/chuan-dau-ra/{code}/xac-nhan-ket-thuc', [InternGraduationController::class, 'confirmCompletion'])->middleware('intern.auth')->name('azmedia.graduation.confirm-completion');
 
@@ -160,6 +164,7 @@ Route::prefix('portal')->middleware('portal.auth')->group(function () {
     Route::get('/graduations/{id}', [InternGraduationController::class, 'adminDetail'])->name('azmedia.portal.graduations.detail');
     Route::post('/graduations/{id}/status', [InternGraduationController::class, 'adminUpdateStatus'])->middleware('portal.auth:admin')->name('azmedia.portal.graduations.status');
     Route::post('/graduations/{id}/toggle-item', [InternGraduationController::class, 'adminToggleItem'])->middleware('portal.auth:admin')->name('azmedia.portal.graduations.toggle');
+    Route::post('/graduations/{id}/video-publication', [InternGraduationController::class, 'updateVideoPublication'])->middleware('portal.auth:admin')->name('azmedia.portal.graduations.video-publication');
     Route::get('/graduations/{id}/referral-cv', [InternGraduationController::class, 'adminDownloadCV'])->name('azmedia.portal.graduations.cv');
 });
 
