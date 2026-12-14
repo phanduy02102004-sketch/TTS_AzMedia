@@ -12,6 +12,11 @@ class AddUniqueContactDetailsToCandidatesTable extends Migration
      */
     public function up()
     {
+        // Duplicate legacy phone values may be cleared without deleting the candidate.
+        if (Schema::hasColumn('candidates', 'phone')) {
+            DB::statement('ALTER TABLE `candidates` MODIFY `phone` VARCHAR(255) NULL');
+        }
+
         if (!$this->indexExists('candidates_email_unique')) {
             Schema::table('candidates', function (Blueprint $table) {
                 $table->unique('email', 'candidates_email_unique');

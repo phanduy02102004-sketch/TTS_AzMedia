@@ -27,6 +27,12 @@ return [
             'Content Marketing',
             'Thương mại điện tử',
         ],
+        'Quản trị kinh doanh (QTKD)' => [
+            'Quản trị kinh doanh',
+            'Thương mại điện tử',
+            'Quản trị vận hành',
+            'Kinh doanh',
+        ],
     ],
     'institutions' => [
         'Đại học' => [

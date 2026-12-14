@@ -322,6 +322,33 @@
         </div>
     </footer>
 
+    <!-- Floating Contact Buttons -->
+    <div id="contact-widget" class="fixed left-4 bottom-5 z-[70] flex flex-col items-start gap-3 sm:left-6">
+        <button id="contact-widget-toggle" type="button" aria-controls="contact-widget-panel" aria-expanded="true"
+                class="w-14 h-14 rounded-full bg-[#b51f1f] text-white shadow-[0_8px_24px_rgba(15,23,42,0.35)] flex items-center justify-center transition hover:bg-[#971919] focus:outline-none focus:ring-4 focus:ring-red-200"
+                title="Ẩn hoặc hiện nút liên hệ">
+            <i id="contact-widget-toggle-icon" class="fa-solid fa-chevron-right text-xl rotate-90 transition-transform duration-200" aria-hidden="true"></i>
+        </button>
+
+        <div id="contact-widget-panel" class="flex flex-col gap-3">
+            <a href="https://zalo.me/3137736059273972560" target="_blank" rel="noopener noreferrer"
+               class="w-14 h-14 rounded-full bg-[#0068ff] text-white shadow-[0_8px_24px_rgba(15,23,42,0.35)] flex items-center justify-center transition hover:scale-105 hover:bg-[#0057d9] focus:outline-none focus:ring-4 focus:ring-blue-200"
+               title="Nhắn tin Zalo OA">
+                <span class="text-[11px] font-extrabold tracking-tight">Zalo</span>
+            </a>
+            <a href="tel:0968825068"
+               class="w-14 h-14 rounded-full bg-[#08a80e] text-white shadow-[0_8px_24px_rgba(15,23,42,0.35)] flex items-center justify-center transition hover:scale-105 hover:bg-[#07890c] focus:outline-none focus:ring-4 focus:ring-green-200"
+               title="Gọi hotline 0968.825.068">
+                <i class="fa-solid fa-phone text-xl" aria-hidden="true"></i>
+            </a>
+            <a href="https://m.me/azmediaacademy" target="_blank" rel="noopener noreferrer"
+               class="w-14 h-14 rounded-full bg-gradient-to-br from-[#00c6ff] via-[#5a39ff] to-[#f000d8] text-white shadow-[0_8px_24px_rgba(15,23,42,0.35)] flex items-center justify-center transition hover:scale-105 focus:outline-none focus:ring-4 focus:ring-purple-200"
+               title="Nhắn tin Messenger">
+                <i class="fa-brands fa-facebook-messenger text-2xl" aria-hidden="true"></i>
+            </a>
+        </div>
+    </div>
+
     <!-- Mobile Drawer Script -->
     <script>
         document.getElementById('mobile-menu-btn')?.addEventListener('click', function() {
@@ -373,6 +400,21 @@
                 if (selectedLink) {
                     setActiveLink(selectedLink);
                 }
+            });
+        }
+
+        const contactWidgetToggle = document.getElementById('contact-widget-toggle');
+        const contactWidgetPanel = document.getElementById('contact-widget-panel');
+        const contactWidgetToggleIcon = document.getElementById('contact-widget-toggle-icon');
+        if (contactWidgetToggle && contactWidgetPanel && contactWidgetToggleIcon) {
+            const setContactWidgetOpen = (isOpen) => {
+                contactWidgetPanel.classList.toggle('hidden', !isOpen);
+                contactWidgetToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                contactWidgetToggleIcon.classList.toggle('rotate-90', isOpen);
+            };
+
+            contactWidgetToggle.addEventListener('click', () => {
+                setContactWidgetOpen(contactWidgetToggle.getAttribute('aria-expanded') !== 'true');
             });
         }
     </script>

@@ -78,7 +78,7 @@ class InternshipPositionSeeder extends Seeder
                 'mentor_name' => 'Lê Đình Quang',
                 'deadline' => $deadline,
                 'is_featured' => false,
-                'status' => 'open',
+                'status' => 'closed',
             ],
             [
                 'title' => 'Thực tập sinh Thiết kế UI/UX & Đồ họa Truyền thông',
@@ -102,7 +102,7 @@ class InternshipPositionSeeder extends Seeder
             [
                 'title' => 'Thực tập sinh Digital Marketing & Quản trị Kênh Số (TikTok, Threads, FB)',
                 'slug' => 'tts-digital-marketing-media',
-                'department' => 'Marketing',
+                'department' => 'Digital Marketing',
                 'category' => 'marketing',
                 'location' => '102A Cống Quỳnh, TP. Hồ Chí Minh',
                 'type' => 'full_time',
@@ -170,7 +170,7 @@ class InternshipPositionSeeder extends Seeder
             [
                 'title' => 'Thực tập sinh Content Marketing',
                 'slug' => 'tts-content-marketing',
-                'department' => 'Marketing',
+                'department' => 'Digital Marketing',
                 'category' => 'content',
                 'location' => '84 Nguyễn Hữu Dật, Hải Châu, Đà Nẵng',
                 'type' => 'part_time',
@@ -185,7 +185,7 @@ class InternshipPositionSeeder extends Seeder
             [
                 'title' => 'Thực tập sinh SEO',
                 'slug' => 'tts-seo',
-                'department' => 'Marketing',
+                'department' => 'Digital Marketing',
                 'category' => 'seo',
                 'location' => '102A Cống Quỳnh, TP. Hồ Chí Minh',
                 'type' => 'full_time',

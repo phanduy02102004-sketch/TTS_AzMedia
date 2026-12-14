@@ -122,9 +122,11 @@ class AZMediaApiController extends Controller
             'stage_step' => 1,
         ]);
 
+        $mailSent = app(\App\Services\ApplicationNotificationService::class)->send($application);
+
         return response()->json([
             'success' => true,
-            'message' => 'Nộp hồ sơ thành công vào hệ thống AZ Media!',
+            'message' => $mailSent ? 'Đã nhận hồ sơ. Vui lòng kiểm tra email để xem thông tin đăng nhập.' : 'Đã nhận hồ sơ nhưng chưa gửi được email. Vui lòng liên hệ bộ phận tuyển dụng để được hỗ trợ.',
             'application_code' => $appCode,
             'track_url' => route('azmedia.candidate.track', ['code' => $appCode]),
         ], 201);

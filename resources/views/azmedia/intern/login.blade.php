@@ -8,7 +8,7 @@
 
         <!-- Card Form Đăng Nhập -->
         <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200 space-y-6">
-            <form action="{{ route('azmedia.intern.login.submit') }}" method="POST" class="space-y-4">
+            <form action="{{ route('azmedia.intern.login.submit', [], false) }}" method="POST" class="space-y-4">
                 @csrf
                 <input type="hidden" name="redirect" value="{{ $redirectUrl }}">
 
@@ -56,6 +56,8 @@
                     <i class="fa-solid fa-right-to-bracket"></i> Đăng Nhập Cổng Thực Tập Sinh
                 </button>
             </form>
+            <a href="{{ route('google.redirect', ['type' => 'intern', 'redirect' => $redirectUrl]) }}" class="w-full py-3 rounded-2xl border border-slate-300 text-slate-700 font-bold text-sm flex items-center justify-center gap-2 hover:bg-slate-50"> <i class="fa-brands fa-google"></i> Đăng nhập bằng Google</a>
+
 
             <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                 <span class="text-slate-500">Chưa tạo tài khoản hoặc chưa có mật khẩu?</span>

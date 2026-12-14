@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Routing\Pipeline;
 use App\Actions\Fortify\AttemptToAuthenticate;
+use App\Models\Admin;
 use Laravel\Fortify\Actions\EnsureLoginIsNotThrottled;
 use Laravel\Fortify\Actions\PrepareAuthenticatedSession;
 use App\Actions\Fortify\RedirectIfTwoFactorAuthenticatable;
@@ -61,6 +62,14 @@ class AdminController extends Controller
      */
     public function store(LoginRequest $request)
     {
+        $identifier = trim((string) $request->input('email'));
+        $account = Admin::where('email', $identifier)->first()
+            ?? Admin::where('name', $identifier)->first();
+
+        if ($account) {
+            $request->merge(['email' => $account->email]);
+        }
+
         return $this->loginPipeline($request)->then(function ($request) {
             return app(LoginResponse::class);
         });

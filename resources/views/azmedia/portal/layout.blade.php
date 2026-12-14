@@ -143,6 +143,7 @@
                 </a>
 
                 @if($user['role'] === 'admin')
+                    <a href="{{ route('azmedia.portal.application-notifications') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-800 text-slate-300"><i class="fa-solid fa-envelope w-5 text-center"></i><span class="portal-sidebar-copy">Thông báo ứng tuyển</span></a>
                     <a href="{{ route('azmedia.portal.attendance') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition {{ request()->routeIs('azmedia.portal.attendance*') ? 'bg-brand-600 text-white shadow' : 'hover:bg-slate-800 text-slate-300' }}">
                         <i class="fa-solid fa-calendar-check w-5 text-center"></i><span class="portal-sidebar-copy">Điểm danh TTS</span>
                     </a>

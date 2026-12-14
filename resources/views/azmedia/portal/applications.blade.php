@@ -70,8 +70,22 @@
             <span class="text-xs text-slate-500">{{ $applications->total() }} hồ sơ</span>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[1180px] border-collapse text-left text-xs text-slate-700">
+        <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Danh sách hồ sơ ứng tuyển, cuộn ngang để xem thêm cột">
+            <table class="w-full min-w-[1626px] table-fixed border-collapse text-left text-xs text-slate-700">
+                <colgroup>
+                    <col style="width: 52px">
+                    <col style="width: 140px">
+                    <col style="width: 96px">
+                    <col style="width: 110px">
+                    <col style="width: 128px">
+                    <col style="width: 130px">
+                    <col style="width: 85px">
+                    <col style="width: 175px">
+                    <col style="width: 185px">
+                    <col style="width: 125px">
+                    <col style="width: 210px">
+                    <col style="width: 190px">
+                </colgroup>
                 <thead class="bg-lime-400 text-slate-950 uppercase text-[11px] font-black">
                     <tr>
                         <th class="border border-slate-500 py-3 px-3 text-center">STT</th>
@@ -120,7 +134,7 @@
                             </td>
                             <td class="border border-slate-300 py-3 px-3">
                                 @if($app->candidate->email)
-                                    <a href="mailto:{{ $app->candidate->email }}" class="break-all text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900">
+                                    <a href="mailto:{{ $app->candidate->email }}" class="break-words text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900">
                                         {{ $app->candidate->email }}
                                     </a>
                                 @else

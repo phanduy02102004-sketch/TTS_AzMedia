@@ -5,19 +5,38 @@
 @push('styles')
 <style>
     .careers-hero {
-        background: linear-gradient(112deg, #231912 12%, #51280f 58%, #b94c13 100%);
-        border-bottom: 5px solid #f97316;
+        background:
+            radial-gradient(circle at 82% 10%, rgb(255 186 102 / 28%), transparent 24rem),
+            radial-gradient(circle at 8% 100%, rgb(251 146 60 / 16%), transparent 28rem),
+            linear-gradient(112deg, #431407 0%, #7c2d12 48%, #ea580c 100%);
+        border-bottom: 1px solid rgb(255 237 213 / 35%);
     }
     .careers-hero::before {
         content: "";
         position: absolute;
         inset: 0;
         pointer-events: none;
-        background: repeating-radial-gradient(circle at 95% 115%, transparent 0 58px, rgb(255 187 120 / 13%) 59px 60px);
-        mask-image: linear-gradient(90deg, transparent 20%, black 85%);
+        background-image:
+            linear-gradient(rgb(255 237 213 / 8%) 1px, transparent 1px),
+            linear-gradient(90deg, rgb(255 237 213 / 8%) 1px, transparent 1px);
+        background-size: 52px 52px;
+        mask-image: linear-gradient(90deg, transparent 35%, black 100%);
     }
     .careers-hero .text-gradient {
-        background-image: linear-gradient(110deg, #ff963e, #ffd7a6);
+        background-image: linear-gradient(110deg, #fb923c, #f97316);
+    }
+    .hero-program-card {
+        box-shadow: 0 24px 70px rgb(15 23 42 / 32%);
+    }
+    .hero-program-card::after {
+        content: "";
+        position: absolute;
+        right: -42px;
+        bottom: -42px;
+        width: 110px;
+        height: 110px;
+        border-radius: 9999px;
+        background: rgb(249 115 22 / 10%);
     }
     .careers-program {
         background-color: #ff8d00;
@@ -44,109 +63,109 @@
 @section('content')
 
 <!-- Hero Section -->
-<section class="careers-hero relative overflow-hidden text-white pt-16 pb-24 lg:pt-24 lg:pb-32">
-
+<section class="careers-hero relative overflow-hidden text-white py-14 sm:py-16 lg:py-20">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <!-- Left Column: Heading & Pitch -->
-            <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
-                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/90 border border-slate-700 text-brand-400 text-xs font-semibold">
-                    <span class="w-2 h-2 rounded-full bg-brand-500 animate-ping"></span>
-                    Kỳ Thực Tập Sinh Tài Năng Đợt 2026 • Chi Nhánh Đà Nẵng
+        <div class="grid grid-cols-1 lg:grid-cols-[1.18fr_.82fr] gap-10 xl:gap-16 items-center">
+            <div class="text-center lg:text-left">
+                <div class="inline-flex items-center gap-2 rounded-full border border-orange-400/30 bg-orange-400/10 px-4 py-2 text-xs font-bold text-orange-300">
+                    <span class="h-2 w-2 rounded-full bg-orange-400"></span>
+                    Tuyển dụng thực tập sinh 2026 · Đà Nẵng
                 </div>
 
-                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
-                    Định hình tư duy <br>
-                    <span class="text-gradient">Chinh phục thị trường số</span>
+                <h1 class="mt-6 max-w-3xl text-4xl sm:text-5xl xl:text-[58px] font-extrabold tracking-tight leading-[1.12]">
+                    Học qua dự án.<br>
+                    <span class="text-gradient">Làm chủ kỹ năng thực tế.</span>
                 </h1>
 
-                <p class="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
-                    Chào mừng bạn đến với môi trường <strong>"Thầy giỏi - Bạn tốt - Sách hay"</strong> tại <strong>AZ Media Đà Nẵng</strong>. Nơi biến lý thuyết trên giảng đường thành hành động thực chiến, giúp bạn bứt phá từ một khởi đầu bình thường trở nên phi thường!
-                </p>
+                <div class="mt-5 max-w-2xl text-base sm:text-lg leading-8 text-slate-300">
+                    <p>
+                        <strong class="text-white">AZ Media</strong> là đơn vị đào tạo thực chiến và tư vấn chuyển đổi số,
+                        đồng hành cùng doanh nghiệp và thế hệ trẻ trên hành trình phát triển.
+                    </p>
+                    <p class="mt-2 text-orange-200">
+                        “Định hình tư duy – Chinh phục thị trường số”
+                    </p>
+                </div>
 
-                <!-- Action Buttons -->
-                <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
-                    <a href="#positions" class="w-full sm:w-auto px-8 py-4 rounded-xl font-bold text-white gradient-brand shadow-lg shadow-brand-500/25 hover:shadow-xl hover:scale-[1.02] transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-briefcase"></i> Khám phá vị trí TTS
+                <div class="mt-7 flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3">
+                    <a href="#positions" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 py-3.5 font-bold text-white shadow-lg shadow-orange-950/30 transition hover:-translate-y-0.5 hover:bg-orange-400">
+                        <i class="fa-solid fa-briefcase"></i>
+                        Khám phá vị trí thực tập
                     </a>
-                    <a href="{{ route('azmedia.candidate.track') }}" class="w-full sm:w-auto px-7 py-4 rounded-xl font-bold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-magnifying-glass text-brand-400"></i> Tra cứu tiến độ hồ sơ
+                    <a href="{{ route('azmedia.candidate.track') }}" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3.5 font-bold text-white transition hover:border-orange-300/50 hover:bg-white/10">
+                        <i class="fa-solid fa-magnifying-glass text-orange-300"></i>
+                        Tra cứu hồ sơ
                     </a>
                 </div>
 
-                <!-- Fast Info Badges -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 border-t border-slate-800/80">
-                    <div>
-                        <div class="text-2xl font-extrabold text-white">300+</div>
-                        <div class="text-xs text-slate-400">Doanh nghiệp tư vấn</div>
+                <div class="mt-8 grid grid-cols-2 sm:grid-cols-4 divide-x divide-white/10 border-y border-white/10 py-5">
+                    <div class="px-3 first:pl-0">
+                        <div class="text-xl sm:text-2xl font-extrabold text-white">300+</div>
+                        <div class="mt-1 text-xs text-slate-400">Doanh nghiệp tư vấn</div>
                     </div>
-                    <div>
-                        <div class="text-2xl font-extrabold text-brand-400">1.000+</div>
-                        <div class="text-xs text-slate-400">Bạn trẻ đào tạo nghề</div>
+                    <div class="px-3">
+                        <div class="text-xl sm:text-2xl font-extrabold text-orange-300">1.000+</div>
+                        <div class="mt-1 text-xs text-slate-400">Người được đào tạo</div>
                     </div>
-                    <div>
-                        <div class="text-2xl font-extrabold text-white">100+</div>
-                        <div class="text-xs text-slate-400">Khóa đào tạo chuyên sâu</div>
+                    <div class="px-3">
+                        <div class="text-xl sm:text-2xl font-extrabold text-white">100+</div>
+                        <div class="mt-1 text-xs text-slate-400">Khóa học chuyên sâu</div>
                     </div>
-                    <div>
-                        <div class="text-2xl font-extrabold text-emerald-400">95%</div>
-                        <div class="text-xs text-slate-400">Cấp dấu mộc thực tập</div>
+                    <div class="px-3">
+                        <div class="text-xl sm:text-2xl font-extrabold text-emerald-400">95%</div>
+                        <div class="mt-1 text-xs text-slate-400">Hoàn tất thực tập</div>
                     </div>
                 </div>
             </div>
 
-            <!-- Right Column: Quick Lookup & Application Box -->
-            <div class="lg:col-span-5">
-                <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-slate-100 text-slate-800">
-                    <div class="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100">
-                        <div class="w-12 h-12 rounded-xl bg-orange-100 text-brand-600 flex items-center justify-center text-xl font-bold">
-                            <i class="fa-solid fa-paper-plane"></i>
-                        </div>
+            <div class="hero-program-card relative overflow-hidden rounded-3xl border border-white/70 bg-white p-5 sm:p-7 text-slate-800">
+                <div class="relative z-10">
+                    <div class="flex items-start justify-between gap-4">
                         <div>
-                            <h3 class="font-extrabold text-lg text-slate-900">Tra cứu & Nộp đơn nhanh</h3>
-                            <p class="text-xs text-slate-500">Dành riêng cho sinh viên thực tập các trường</p>
+                            <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-orange-600">Chương trình thực tập</p>
+                            <h2 class="mt-2 text-2xl sm:text-3xl font-extrabold leading-tight text-slate-900">
+                                3 tháng – Dự án thật – Mentor thật
+                            </h2>
+                        </div>
+                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-xl text-orange-400">
+                            <i class="fa-solid fa-rocket"></i>
                         </div>
                     </div>
 
-                    <!-- Fast Track Search Box -->
-                    <form action="{{ route('azmedia.candidate.track.post') }}" method="POST" class="mb-6">
+                    <div class="mt-6 grid grid-cols-3 gap-2">
+                        <div class="rounded-2xl border border-orange-100 bg-orange-50 px-3 py-4 text-center">
+                            <i class="fa-solid fa-book-open text-lg text-orange-600"></i>
+                            <p class="mt-2 text-xs font-bold leading-5 text-slate-700">Nền tảng</p>
+                        </div>
+                        <div class="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-4 text-center">
+                            <i class="fa-solid fa-laptop-code text-lg text-slate-700"></i>
+                            <p class="mt-2 text-xs font-bold leading-5 text-slate-700">Thực chiến</p>
+                        </div>
+                        <div class="rounded-2xl border border-blue-100 bg-blue-50 px-3 py-4 text-center">
+                            <i class="fa-solid fa-award text-lg text-blue-600"></i>
+                            <p class="mt-2 text-xs font-bold leading-5 text-slate-700">Hoàn thành</p>
+                        </div>
+                    </div>
+
+                    <form action="{{ route('azmedia.candidate.track.post') }}" method="POST" class="mt-6">
                         @csrf
-                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                            Bạn đã nộp đơn? Kiểm tra kết quả:
+                        <label for="hero-track-keyword" class="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-700">
+                            Đã nộp hồ sơ? Kiểm tra trạng thái
                         </label>
-                        <div class="flex gap-2">
-                            <div class="relative flex-1">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                                    <i class="fa-solid fa-id-badge text-sm"></i>
-                                </span>
-                                <input type="text" name="keyword" required placeholder="Nhập Mã HS (AZ-2026-...) hoặc Email"
-                                       class="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500">
-                            </div>
-                            <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition flex items-center gap-1">
-                                <i class="fa-solid fa-search"></i> Tra cứu
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input id="hero-track-keyword" type="text" name="keyword" required
+                                   placeholder="Mã hồ sơ hoặc Email"
+                                   class="min-w-0 flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-100">
+                            <button type="submit" class="rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-slate-800">
+                                <i class="fa-solid fa-magnifying-glass mr-1"></i> Tra cứu
                             </button>
                         </div>
-                        <p class="text-[11px] text-slate-400 mt-1.5">
-                            * Ví dụ mã mẫu: <a href="{{ route('azmedia.candidate.track', ['code' => 'AZ-2026-0732']) }}" class="text-brand-600 font-semibold hover:underline">AZ-2026-0732</a> (Linh Ân - DNC)
-                        </p>
                     </form>
 
-                    <div class="relative flex py-2 items-center">
-                        <div class="flex-grow border-t border-slate-200"></div>
-                        <span class="flex-shrink mx-3 text-xs uppercase font-bold text-slate-400">Hoặc</span>
-                        <div class="flex-grow border-t border-slate-200"></div>
-                    </div>
-
-                    <!-- Quick Apply Trigger -->
-                    <div class="mt-4 bg-orange-50/70 rounded-xl p-4 border border-orange-100 text-center">
-                        <p class="text-xs text-slate-600 mb-3">
-                            Chưa nộp đơn? Nộp hồ sơ ngay chỉ với 1 bước tải CV PDF:
-                        </p>
-                        <button type="button" onclick="openApplyModal()" class="w-full py-3 rounded-xl font-bold text-white gradient-brand shadow hover:shadow-md transition flex items-center justify-center gap-2 text-sm">
-                            <i class="fa-solid fa-file-arrow-up"></i> Nộp hồ sơ ngay (Quick Apply)
-                        </button>
-                        <p class="text-[11px] text-slate-400 mt-2">Hỗ trợ sinh viên thực tập năm 2, 3, 4 hoặc mới tốt nghiệp</p>
-                    </div>
+                    <button type="button" onclick="openApplyModal()" class="relative z-10 mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-5 py-3.5 text-sm font-bold text-white shadow-md shadow-orange-200 transition hover:bg-orange-600">
+                        <i class="fa-solid fa-file-arrow-up"></i>
+                        Nộp CV nhanh
+                    </button>
                 </div>
             </div>
         </div>
@@ -463,9 +482,54 @@
             </div>
         </form>
 
-        <!-- Positions Grid -->
-        <div data-reveal-group class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            @forelse($positions as $job)
+        @php
+            $selectedCategory = request('category', 'all');
+            $selectedFieldKey = collect(config('internships.fields'))
+                ->filter(fn ($field, $key) => $selectedCategory === $key || array_key_exists($selectedCategory, $field['specialties']))
+                ->keys()
+                ->first();
+            $hasActivePositionFilters = $selectedCategory !== 'all'
+                || !in_array(request('type', 'all'), ['', 'all'], true)
+                || !in_array(request('location', 'all'), ['', 'all'], true);
+            $visibleFieldGroups = $positionsByField->filter(fn ($field, $key) =>
+                $field['positions']->isNotEmpty() || !$hasActivePositionFilters || $key === $selectedFieldKey
+            );
+        @endphp
+
+        <!-- Positions grouped by industry -->
+        @if($visibleFieldGroups->isEmpty())
+            <div class="py-16 text-center text-slate-500 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+                <i class="fa-solid fa-briefcase text-4xl text-slate-300 mb-3"></i>
+                <p class="text-sm font-semibold">Chưa có vị trí nào phù hợp với bộ lọc đã chọn.</p>
+                <a href="{{ route('azmedia.home') }}#positions" class="inline-block mt-3 text-xs text-brand-600 font-bold hover:underline">
+                    Xóa bộ lọc để xem tất cả vị trí
+                </a>
+            </div>
+        @else
+            <div class="space-y-8">
+                @foreach($visibleFieldGroups as $fieldGroup)
+                    <section aria-label="Ngành {{ $fieldGroup['name'] }}">
+                        <header class="mb-4 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Ngành</p>
+                                <h3 class="text-lg font-extrabold text-slate-900">{{ $fieldGroup['name'] }}</h3>
+                            </div>
+                            @if($fieldGroup['specialties'])
+                                <div class="flex flex-wrap gap-2" aria-label="Các chuyên ngành">
+                                    @foreach($fieldGroup['specialties'] as $category => $specialty)
+                                        <span class="rounded-full bg-orange-50 px-3 py-1 text-[11px] font-semibold text-brand-700">{{ $specialty }}</span>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </header>
+
+                        @if($fieldGroup['positions']->isEmpty())
+                            <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-600">
+                                Hiện chưa có vị trí tuyển dụng đang mở trong ngành này.
+                            </div>
+                        @else
+                            <div data-reveal-group class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                @foreach($fieldGroup['positions'] as $job)
                 <div class="bg-white rounded-2xl border border-slate-200 hover:border-brand-300 hover:shadow-xl transition-all duration-300 p-6 flex flex-col justify-between group">
                     <div>
                         <!-- Header Badges -->
@@ -525,16 +589,13 @@
                         </button>
                     </div>
                 </div>
-            @empty
-                <div class="col-span-3 py-16 text-center text-slate-500 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
-                    <i class="fa-solid fa-briefcase text-4xl text-slate-300 mb-3"></i>
-                    <p class="text-sm font-semibold">Chưa có vị trí nào phù hợp với bộ lọc đã chọn.</p>
-                    <a href="{{ route('azmedia.home') }}#positions" class="inline-block mt-3 text-xs text-brand-600 font-bold hover:underline">
-                        Xóa bộ lọc để xem tất cả vị trí
-                    </a>
-                </div>
-            @endforelse
-        </div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </section>
+                @endforeach
+            </div>
+        @endif
     </div>
 </section>
 
@@ -635,7 +696,7 @@
             </div>
         </div>
 
-        <form id="applyModalForm" action="{{ route('azmedia.apply.submit') }}" method="POST" enctype="multipart/form-data" class="space-y-4" onsubmit="handleSubmitApply(this)">
+        <form id="applyModalForm" action="{{ route('azmedia.apply.submit', [], false) }}" method="POST" enctype="multipart/form-data" class="space-y-4" onsubmit="handleSubmitApply(this)">
             @csrf
 
             <!-- Chọn vị trí -->

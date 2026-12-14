@@ -32,7 +32,10 @@
 	</div>
 	<div class="p-30 rounded30 box-shadowed b-2 b-dashed">
 
- <form method="POST" action="{{ isset($guard) ? url($guard.'/login') : route('login') }}">
+ @if(session('error'))
+ <div class="alert alert-danger">{{ session('error') }}</div>
+ @endif
+ <form method="POST" action="{{ isset($guard) ? '/'.ltrim($guard.'/login', '/') : route('login', [], false) }}">
             @csrf 
 
 			<div class="form-group">
@@ -40,7 +43,7 @@
 					<div class="input-group-prepend">
 						<span class="input-group-text bg-transparent text-white"><i class="ti-user"></i></span>
 					</div>
- <input type="email" id="email" name="email" class="form-control pl-15 bg-transparent text-white plc-white" placeholder="Email">
+ <input type="text" id="email" name="email" autocomplete="username" class="form-control pl-15 bg-transparent text-white plc-white" placeholder="Tên đăng nhập hoặc email">
 				</div>
 			</div>
 			<div class="form-group">
@@ -70,7 +73,8 @@
 				</div>
 				<!-- /.col -->
 			  </div>
-		</form>														
+		</form>
+        <a href="{{ route('google.redirect', ['type' => 'admin']) }}" class="btn btn-light btn-rounded mt-10">Đăng nhập bằng Google</a>
 
 		<!-- <div class="text-center text-white">
 		  <p class="mt-20">- Sign With -</p>

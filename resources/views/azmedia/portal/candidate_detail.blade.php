@@ -41,7 +41,7 @@
         @if($user['role'] === 'admin')
         <!-- Quick Status Change Bar -->
         <div class="max-w-full">
-            <form action="{{ route('azmedia.portal.candidate.status', $application->id) }}" method="POST" class="flex flex-wrap items-center gap-2">
+            <form action="{{ route('azmedia.portal.candidate.status', $application->id, false) }}" method="POST" class="flex flex-wrap items-center gap-2">
                 @csrf
                 <select name="status" aria-label="Trạng thái tuyển dụng" class="max-w-full text-xs font-bold rounded-xl border border-slate-200 py-2 px-3 bg-slate-50 focus:ring-2 focus:ring-brand-500">
                     <option value="applied" {{ $application->status == 'applied' ? 'selected' : '' }}>1. Nộp đơn (Applied)</option>
@@ -59,6 +59,53 @@
         </div>
         @endif
         </div>
+
+    @if($user['role'] === 'admin')
+    <section class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm" aria-labelledby="response-title">
+        <h2 id="response-title" class="text-lg font-extrabold">Phản hồi và báo kết quả ứng tuyển</h2>
+        <p class="text-sm text-slate-600 mt-1">Gửi tới {{ $application->candidate->email }}. Kết quả được cập nhật sau khi gửi email thành công.</p>
+        @if($errors->any()) <p role="alert" class="mt-3 text-red-700">{{ $errors->first() }}</p> @endif
+        <form method="POST" action="{{ route('azmedia.portal.candidate.response', $application->id) }}" class="mt-4 space-y-4" id="candidate-response-form">
+            @csrf
+            <label class="block text-sm font-semibold">Kết quả
+                <select name="result" class="mt-1 block w-full rounded-xl border-slate-300">
+                    <option value="none" {{ old('result') === 'none' ? 'selected' : '' }}>Chỉ gửi phản hồi, giữ nguyên trạng thái</option>
+                    <option value="offered" {{ old('result') === 'offered' ? 'selected' : '' }}>Nhận thực tập</option>
+                    <option value="rejected" {{ old('result') === 'rejected' ? 'selected' : '' }}>Từ chối</option>
+                </select>
+            </label>
+            <label class="block text-sm font-semibold">Tiêu đề email
+                <input required maxlength="200" name="subject" value="{{ old('subject', 'Phản hồi hồ sơ ứng tuyển - AZ Media') }}" class="mt-1 block w-full rounded-xl border-slate-300">
+            </label>
+            <label for="response-editor" class="block text-sm font-semibold">Nội dung xác nhận</label>
+            <div class="border border-slate-300 rounded-xl overflow-hidden">
+                <div class="flex flex-wrap gap-1 bg-slate-50 p-2 border-b" role="toolbar" aria-label="Định dạng nội dung">
+                    <button type="button" data-command="bold" class="px-3 py-1 border rounded font-bold" aria-label="In đậm">B</button>
+                    <button type="button" data-command="italic" class="px-3 py-1 border rounded italic" aria-label="In nghiêng">I</button>
+                    <button type="button" data-command="underline" class="px-3 py-1 border rounded underline" aria-label="Gạch chân">U</button>
+                    <button type="button" data-command="insertUnorderedList" class="px-3 py-1 border rounded">Danh sách</button>
+                    <button type="button" data-command="insertOrderedList" class="px-3 py-1 border rounded">Đánh số</button>
+                </div>
+                <div id="response-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Nội dung email" class="min-h-[160px] p-4 focus:outline-none">{!! old('body') ? e(strip_tags(old('body'))) : 'Xin chào ' . e($application->candidate->name) . ',' !!}</div>
+            </div>
+            <textarea name="body" id="response-body" class="hidden">{{ old('body') }}</textarea>
+            <button class="px-5 py-2.5 rounded-xl bg-green-700 text-white font-bold">Xác nhận và gửi email</button>
+        </form>
+        <script>
+            (() => {
+                const form = document.getElementById('candidate-response-form');
+                const editor = document.getElementById('response-editor');
+                form.querySelectorAll('[data-command]').forEach(button => button.addEventListener('click', () => {
+                    editor.focus(); document.execCommand(button.dataset.command, false, null);
+                }));
+                form.addEventListener('submit', event => {
+                    if (!editor.innerText.trim()) { event.preventDefault(); editor.focus(); return; }
+                    document.getElementById('response-body').value = editor.innerHTML;
+                });
+            })();
+        </script>
+    </section>
+    @endif
 
     @if($user['role'] === 'admin')
         @include('azmedia.portal.intern_access')

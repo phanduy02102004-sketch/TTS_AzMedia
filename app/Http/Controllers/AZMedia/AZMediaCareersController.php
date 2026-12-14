@@ -40,6 +40,25 @@ class AZMediaCareersController extends Controller
         }
 
         $positions = $query->orderBy('is_featured', 'desc')->orderBy('created_at', 'desc')->get();
+        $fields = config('internships.fields');
+        $positionsByField = collect($fields)->map(function ($field) use ($positions) {
+            return [
+                'name' => $field['name'],
+                'specialties' => $field['specialties'],
+                'positions' => $positions->filter(
+                    fn ($position) => array_key_exists($position->category, $field['specialties'])
+                ),
+            ];
+        });
+        $knownSpecialties = collect($fields)->flatMap(fn ($field) => array_keys($field['specialties']));
+        $otherPositions = $positions->reject(fn ($position) => $knownSpecialties->contains($position->category));
+        if ($otherPositions->isNotEmpty()) {
+            $positionsByField->put('other', [
+                'name' => 'Khác',
+                'specialties' => [],
+                'positions' => $otherPositions,
+            ]);
+        }
 
         // Thống kê nhanh
         $stats = [
@@ -54,7 +73,7 @@ class AZMediaCareersController extends Controller
         $candidate = !empty($internUser['id']) ? Candidate::find($internUser['id']) : null;
         $careerCatalog = config('career_catalog');
 
-        return view('azmedia.careers.index', compact('positions', 'stats', 'candidate', 'careerCatalog'));
+        return view('azmedia.careers.index', compact('positions', 'positionsByField', 'stats', 'candidate', 'careerCatalog'));
     }
 
     /**
@@ -174,11 +193,10 @@ class AZMediaCareersController extends Controller
                     'success' => true,
                     'message' => 'Cảm ơn bạn đã ứng tuyển công ty chúng tôi. Chúng tôi sẽ liên hệ lại với bạn trong thời gian sớm nhất.',
                     'application_code' => $recentApp->application_code,
-                    'track_url' => route('azmedia.candidate.track', ['code' => $recentApp->application_code]),
+                    'success_url' => route('azmedia.apply.success'),
                 ]);
             }
-            return redirect()->route('azmedia.candidate.track', ['code' => $recentApp->application_code])
-                ->with('success', 'Cảm ơn bạn đã ứng tuyển công ty chúng tôi. Chúng tôi sẽ liên hệ lại với bạn trong thời gian sớm nhất.');
+            return redirect()->route('azmedia.apply.success')->with('application_submitted', true);
         }
 
         // Xử lý upload file CV an toàn
@@ -208,20 +226,21 @@ class AZMediaCareersController extends Controller
             'stage_step' => 1,
         ]);
 
+        $mailSent = app(\App\Services\ApplicationNotificationService::class)->send($application);
+
         $this->rememberRegistrationDetails($request);
 
-        $trackUrl = route('azmedia.candidate.track', ['code' => $appCode]);
+        $message = $mailSent ? 'Đã nhận hồ sơ. Vui lòng kiểm tra email để xem thông tin đăng nhập.' : 'Đã nhận hồ sơ nhưng chưa gửi được email. Vui lòng liên hệ bộ phận tuyển dụng để được hỗ trợ.';
         if ($request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Cảm ơn bạn đã ứng tuyển công ty chúng tôi. Chúng tôi sẽ liên hệ lại với bạn trong thời gian sớm nhất.',
+                'message' => $message,
                 'application_code' => $appCode,
-                'track_url' => $trackUrl,
+                'success_url' => route('azmedia.apply.success'),
             ]);
         }
 
-        return redirect()->route('azmedia.candidate.track', ['code' => $appCode])
-            ->with('success', 'Cảm ơn bạn đã ứng tuyển công ty chúng tôi. Chúng tôi sẽ liên hệ lại với bạn trong thời gian sớm nhất.');
+        return redirect()->route('azmedia.apply.success')->with('application_submitted', true)->with('application_message', $message);
     }
 
     private function rememberRegistrationDetails(Request $request): void

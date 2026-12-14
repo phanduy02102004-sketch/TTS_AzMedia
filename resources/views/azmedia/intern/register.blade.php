@@ -8,7 +8,7 @@
 
         <!-- Card Form Đăng Ký -->
         <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200 space-y-6">
-            <form id="intern-registration-form" action="{{ route('azmedia.intern.register.submit') }}" method="POST" class="space-y-4" novalidate>
+            <form id="intern-registration-form" action="{{ route('azmedia.intern.register.submit', [], false) }}" method="POST" class="space-y-4" novalidate>
                 @csrf
                 <input type="hidden" name="redirect" value="{{ $redirectUrl }}">
 

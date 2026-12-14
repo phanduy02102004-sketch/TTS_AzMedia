@@ -7,7 +7,6 @@ return [
             'specialties' => [
                 'backend' => 'Lập trình Backend',
                 'frontend' => 'Lập trình Frontend',
-                'tester' => 'Kiểm thử phần mềm',
                 'ai' => 'AI và tự động hóa',
             ],
         ],
@@ -20,11 +19,19 @@ return [
             ],
         ],
         'field-marketing' => [
-            'name' => 'Marketing',
+            'name' => 'Digital Marketing',
             'specialties' => [
                 'marketing' => 'Marketing mạng xã hội',
                 'content' => 'Content Marketing',
                 'seo' => 'SEO',
+            ],
+        ],
+        'field-business' => [
+            'name' => 'Quản trị kinh doanh',
+            'specialties' => [
+                'ecommerce' => 'Thương mại điện tử',
+                'operations' => 'Quản trị vận hành',
+                'business' => 'Kinh doanh',
             ],
         ],
     ],

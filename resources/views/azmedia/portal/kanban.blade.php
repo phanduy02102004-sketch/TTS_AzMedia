@@ -100,7 +100,7 @@
                                 <!-- Move Stage Dropdown / Quick Buttons -->
                                 <div class="flex items-center gap-1">
                                     @if($item->status === 'applied')
-                                        <form action="{{ route('azmedia.portal.candidate.status', $item->id) }}" method="POST">
+                                        <form action="{{ route('azmedia.portal.candidate.status', $item->id, false) }}" method="POST">
                                             @csrf
                                             <input type="hidden" name="status" value="screening">
                                             <button type="submit" class="px-2 py-1 rounded-md text-[10px] font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-sm" title="Chuyển hồ sơ sang chờ duyệt">
@@ -108,7 +108,7 @@
                                             </button>
                                         </form>
                                     @elseif($item->status === 'screening')
-                                        <form action="{{ route('azmedia.portal.candidate.status', $item->id) }}" method="POST">
+                                        <form action="{{ route('azmedia.portal.candidate.status', $item->id, false) }}" method="POST">
                                             @csrf
                                             <input type="hidden" name="status" value="test_sent">
                                             <button type="submit" class="px-2 py-1 rounded-md text-[10px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm" title="Gửi bài Test Online">
@@ -120,7 +120,7 @@
                                             Lên lịch PV
                                         </a>
                                     @elseif($item->status === 'interviewing')
-                                        <form action="{{ route('azmedia.portal.candidate.status', $item->id) }}" method="POST">
+                                        <form action="{{ route('azmedia.portal.candidate.status', $item->id, false) }}" method="POST">
                                             @csrf
                                             <input type="hidden" name="status" value="offered">
                                             <button type="submit" class="px-2 py-1 rounded-md text-[10px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm" title="Đồng ý tiếp nhận thực tập (Offer)">
@@ -130,7 +130,7 @@
                                     @endif
 
                                     @if(in_array($colKey, ['applied', 'screening', 'test_sent', 'interviewing'], true))
-                                        <form action="{{ route('azmedia.portal.candidate.status', $item->id) }}" method="POST" onsubmit="return confirm('Từ chối hồ sơ này và gửi thư cảm ơn?');">
+                                        <form action="{{ route('azmedia.portal.candidate.status', $item->id, false) }}" method="POST" onsubmit="return confirm('Từ chối hồ sơ này và gửi thư cảm ơn?');">
                                             @csrf
                                             <input type="hidden" name="status" value="rejected">
                                             <button type="submit" class="px-1.5 py-1 rounded-md text-[10px] font-bold bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600" title="Từ chối">

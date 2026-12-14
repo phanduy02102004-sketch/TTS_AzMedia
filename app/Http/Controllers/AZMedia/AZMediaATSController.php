@@ -39,18 +39,28 @@ class AZMediaATSController extends Controller
      */
     public function processLogin(Request $request)
     {
+        $identifier = $request->input('username', $request->input('email'));
+        $request->merge([
+            'username' => is_string($identifier) ? trim($identifier) : $identifier,
+        ]);
+
         $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
+            'username' => 'required|string|max:255',
+            'password' => 'required|string',
         ], [
-            'email.required' => 'Vui lòng nhập địa chỉ Email / Gmail.',
-            'email.email' => 'Địa chỉ email không đúng định dạng.',
+            'username.required' => 'Vui lòng nhập tên đăng nhập hoặc email.',
             'password.required' => 'Vui lòng nhập mật khẩu.',
         ]);
 
-        $account = Admin::where('email', $request->email)->first();
+        $account = Admin::where('email', $request->username)
+            ->orWhere('name', $request->username)
+            ->get()
+            ->first(function ($admin) use ($request) {
+                return ($admin->status ?? 'active') === 'active'
+                    && Hash::check($request->password, $admin->password);
+            });
 
-        if ($account && ($account->status ?? 'active') === 'active' && Hash::check($request->password, $account->password)) {
+        if ($account) {
             $request->session()->regenerate();
             Session::put('portal_authenticated_id', $account->id);
             Session::put('portal_user', [
@@ -62,7 +72,7 @@ class AZMediaATSController extends Controller
             return redirect()->route('azmedia.portal.dashboard')->with('success', "Chào mừng {$account->name} đăng nhập thành công!");
         }
 
-        return back()->withInput($request->only('email'))->with('error', 'Email hoặc mật khẩu không chính xác.');
+        return back()->withInput($request->only('username'))->with('error', 'Tên đăng nhập, email hoặc mật khẩu không chính xác.');
     }
 
 
@@ -446,6 +456,12 @@ class AZMediaATSController extends Controller
     /**
      * Cập nhật trạng thái ứng viên (Workflow)
      */
+    public function statusUpdatePage($id)
+    {
+        return redirect()->route('azmedia.portal.candidate.detail', $id)
+            ->with('warning', 'Để cập nhật trạng thái, vui lòng sử dụng biểu mẫu trên hồ sơ ứng viên.');
+    }
+
     public function updateStatus(Request $request, $id)
     {
         $request->validate(['status' => 'required|in:applied,screening,test_sent,tested,interviewing,offered,rejected']);
@@ -475,6 +491,83 @@ class AZMediaATSController extends Controller
             return response()->json(['success'=>true, 'message'=>$message, 'status'=>$status, 'mail_ok'=>$mailOk]);
         }
         return back()->with($mailOk ? 'success' : 'error', $message);
+    }
+
+    public function sendCandidateResponse(Request $request, $id)
+    {
+        $data = $request->validate([
+            'subject' => ['required', 'string', 'max:200'],
+            'body' => ['required', 'string', 'max:30000'],
+            'result' => ['required', Rule::in(['none', 'offered', 'rejected'])],
+        ]);
+        $body = $this->sanitizeResponseHtml($data['body']);
+        if (trim(html_entity_decode(strip_tags($body), ENT_QUOTES | ENT_HTML5, 'UTF-8')) === '') {
+            return back()->withInput()->withErrors(['body' => 'Vui lòng nhập nội dung email.']);
+        }
+        $application = Application::with(['candidate', 'position'])->findOrFail($id);
+        $status = 'sent';
+        try {
+            Mail::to($application->candidate->email, $application->candidate->name)
+                ->send(new AZMediaEmail($data['subject'], $body, $application->candidate->name));
+            if (Mail::failures()) { $status = 'failed'; }
+        } catch (\Throwable $e) {
+            $status = 'failed';
+            Log::error('Không gửi được phản hồi ứng viên', ['application_id' => $id, 'error' => $e->getMessage()]);
+        }
+        EmailLog::create([
+            'application_id' => $application->id,
+            'recipient_email' => $application->candidate->email,
+            'recipient_name' => $application->candidate->name,
+            'template_code' => 'custom_response',
+            'subject' => $data['subject'],
+            'body_preview' => mb_substr(strip_tags($body), 0, 500, 'UTF-8'),
+            'status' => $status,
+            'sent_at' => now(),
+        ]);
+        if ($status !== 'sent') {
+            return back()->withInput()->with('error', 'Gửi email thất bại. Nội dung vẫn được giữ lại để thử lại.');
+        }
+        if ($data['result'] !== 'none') {
+            DB::transaction(function () use ($id, $data) {
+                $application = Application::lockForUpdate()->findOrFail($id);
+                $application->update(['status' => $data['result'], 'stage_step' => $data['result'] === 'offered' ? 5 : 0]);
+                if ($data['result'] === 'offered') {
+                    $application->approveActivities(session('portal_authenticated_id'));
+                } else {
+                    $application->accessGrant()->delete();
+                }
+            });
+        }
+        return redirect()->route('azmedia.portal.candidate.detail', $id)->with('success', 'Đã gửi email phản hồi và lưu kết quả đã chọn.');
+    }
+
+    private function sanitizeResponseHtml(string $html): string
+    {
+        $document = new \DOMDocument('1.0', 'UTF-8');
+        $previous = libxml_use_internal_errors(true);
+        $document->loadHTML('<?xml encoding="UTF-8"><div>' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+        $root = $document->documentElement;
+        $allowed = ['div', 'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'ul', 'ol', 'li', 'blockquote'];
+        $clean = function ($node) use (&$clean, $allowed) {
+            foreach (iterator_to_array($node->childNodes) as $child) {
+                if ($child->nodeType === XML_ELEMENT_NODE) {
+                    if (!in_array(strtolower($child->nodeName), $allowed, true)) {
+                        $node->replaceChild($node->ownerDocument->createTextNode($child->textContent), $child);
+                        continue;
+                    }
+                    while ($child->attributes->length) { $child->removeAttributeNode($child->attributes->item(0)); }
+                    $clean($child);
+                } elseif ($child->nodeType !== XML_TEXT_NODE) {
+                    $node->removeChild($child);
+                }
+            }
+        };
+        $clean($root);
+        $result = '';
+        foreach ($root->childNodes as $child) { $result .= $document->saveHTML($child); }
+        return $result;
     }
 
     public function autoApproveAll()

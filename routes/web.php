@@ -47,8 +47,11 @@ use App\Http\Controllers\AZMedia\InternAuthController;
 |
 */
 
+Route::get('/auth/google/{type}', [\App\Http\Controllers\AZMedia\GoogleAuthController::class, 'redirect'])->name('google.redirect');
+Route::get('/auth/google/callback/complete', [\App\Http\Controllers\AZMedia\GoogleAuthController::class, 'callback'])->name('google.callback');
+
 Route::group(['prefix'=> 'admin', 'middleware'=>['admin:admin']], function(){
-    Route::get('/', [AdminController::class, 'loginForm']);
+    Route::get('/', [AdminController::class, 'loginForm'])->name('admin.login.form');
     Route::post('/login',[AdminController::class, 'store'])->name('admin.login');
 });
 
@@ -87,6 +90,7 @@ Route::get('/', [AZMediaCareersController::class, 'index'])->name('azmedia.home'
 Route::get('/careers', [AZMediaCareersController::class, 'index'])->name('azmedia.careers.index');
 Route::get('/careers/job/{slug}', [AZMediaCareersController::class, 'jobDetail'])->name('azmedia.job.detail');
 Route::post('/careers/apply', [AZMediaCareersController::class, 'submitApply'])->name('azmedia.apply.submit');
+Route::view('/careers/apply/success', 'azmedia.careers.apply_success')->name('azmedia.apply.success');
 
 // Phân hệ 2: Candidate Portal & Online Test
 Route::get('/candidate/track', [CandidatePortalController::class, 'trackPage'])->name('azmedia.candidate.track');
@@ -128,6 +132,8 @@ Route::post('/portal/login', [AZMediaATSController::class, 'processLogin'])->nam
 Route::get('/portal/logout', [AZMediaATSController::class, 'logout'])->name('azmedia.logout');
 
 Route::prefix('portal')->middleware('portal.auth')->group(function () {
+    Route::get('/application-notifications', [\App\Http\Controllers\AZMedia\ApplicationNotificationController::class, 'index'])->middleware('portal.auth:admin')->name('azmedia.portal.application-notifications');
+    Route::post('/application-notifications', [\App\Http\Controllers\AZMedia\ApplicationNotificationController::class, 'update'])->middleware('portal.auth:admin')->name('azmedia.portal.application-notifications.update');
     Route::get('/dashboard', [AZMediaATSController::class, 'dashboard'])->name('azmedia.portal.dashboard');
     Route::get('/kanban', [AZMediaATSController::class, 'kanban'])->name('azmedia.portal.kanban');
     Route::post('/candidates/auto-approve-all', [AZMediaATSController::class, 'autoApproveAll'])->middleware('portal.auth:admin')->name('azmedia.portal.candidates.auto.approve');
@@ -136,6 +142,8 @@ Route::prefix('portal')->middleware('portal.auth')->group(function () {
     Route::get('/candidate/{id}/cv', [AZMediaATSController::class, 'viewCV'])->name('azmedia.portal.candidate.cv');
     Route::get('/candidate/{id}/test-pdf', [AZMediaATSController::class, 'viewTestPDF'])->name('azmedia.portal.candidate.test.pdf');
     Route::post('/candidate/{id}/reset-test', [AZMediaATSController::class, 'resetCandidateTest'])->middleware('portal.auth:admin')->name('azmedia.portal.candidate.reset-test');
+    Route::get('/candidate/{id}/status', [AZMediaATSController::class, 'statusUpdatePage'])->name('azmedia.portal.candidate.status.page');
+    Route::post('/candidate/{id}/response', [AZMediaATSController::class, 'sendCandidateResponse'])->middleware('portal.auth:admin')->name('azmedia.portal.candidate.response');
     Route::post('/candidate/{id}/status', [AZMediaATSController::class, 'updateStatus'])->middleware('portal.auth:admin')->name('azmedia.portal.candidate.status');
     Route::post('/candidate/{id}/intern-access', [AZMediaATSController::class, 'updateInternAccess'])->middleware('portal.auth:admin')->name('azmedia.portal.candidate.intern-access');
     Route::post('/candidate/{id}/resend-email', [AZMediaATSController::class, 'resendEmail'])->middleware('portal.auth:admin')->name('azmedia.portal.candidate.resend.email');

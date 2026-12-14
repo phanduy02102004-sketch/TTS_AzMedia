@@ -117,7 +117,7 @@
                     </div>
                 </div>
 
-                <form action="{{ route('azmedia.apply.submit') }}" method="POST" enctype="multipart/form-data" class="space-y-4" onsubmit="handleSubmitDetail(this)">
+                <form action="{{ route('azmedia.apply.submit', [], false) }}" method="POST" enctype="multipart/form-data" class="space-y-4" onsubmit="handleSubmitDetail(this)">
                     @csrf
                     <input type="hidden" name="position_id" value="{{ $position->id }}">
 
